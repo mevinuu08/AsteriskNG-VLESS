@@ -4,6 +4,7 @@
 package features.vless
 
 import android.content.Context
+import android.os.SystemClock
 import app.AppState
 import app.ProxyServerState
 import app.modes.ProxyAppListModeBlacklist
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import system.AndroidRootShellGateway
 import utils.toTrimmedNonEmptyDistinctList
 
@@ -78,6 +80,21 @@ internal class VlessRootController(
     private val lowLatencyStatusState = MutableStateFlow(RootLowLatencyStatus())
     private val activeNormalVpnState = MutableStateFlow(NormalVpnCoexistence.detectActiveNormalVpn(appContext))
     private val lastErrorState = MutableStateFlow<String?>(null)
+    private val connectedSinceState = MutableStateFlow<Long?>(null)
+
+    /**
+     * [SystemClock.elapsedRealtime] when this app process connected, or null while disconnected and when the
+     * connection was started elsewhere (boot script, tile, an earlier process), where the time is unknown.
+     */
+    val connectedSinceElapsedMs: StateFlow<Long?> = connectedSinceState
+
+    init {
+        appScope.launch {
+            stateStore.state.collect {
+                if (!stateStore.state.value.proxyRunning) connectedSinceState.value = null
+            }
+        }
+    }
 
     val uiState: StateFlow<VlessRootUiState> = combine(
         stateStore.state,
@@ -451,11 +468,15 @@ internal class VlessRootController(
         when (result) {
             is ProxyServiceResult.Success -> {
                 lastErrorState.value = null
+                val wasRunning = stateStore.state.value.proxyRunning
                 stateStore.update { current ->
                     current.copy(
                         proxyRunning = result.proxyRunning,
                         localProxyPort = result.appState?.localProxyPort ?: current.localProxyPort,
                     )
+                }
+                if (result.proxyRunning && !wasRunning) {
+                    connectedSinceState.value = SystemClock.elapsedRealtime()
                 }
             }
 

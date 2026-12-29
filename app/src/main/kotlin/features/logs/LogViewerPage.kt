@@ -5,11 +5,10 @@ package features.logs
 
 import android.content.Context
 import android.net.Uri
-import app.LocalIsWideScreen
-import app.LocalNavigator
-import app.LocalAppServices
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,43 +16,39 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.LocalAppServices
+import app.LocalNavigator
 import app.R
-import ui.components.BackNavigationIcon
-import ui.components.NavigationIcon
+import features.vless.ui.ActionPadding
+import features.vless.ui.LocalVlessColors
+import features.vless.ui.ScreenEdge
+import features.vless.ui.TextAction
+import features.vless.ui.VlessPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.compose.ui.res.stringResource
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.PullToRefresh
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Pause
-import top.yukonga.miuix.kmp.icon.symbol.Play
-import top.yukonga.miuix.kmp.icon.symbol.Share
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import ui.layout.AdaptiveTopAppBar
-import ui.text.formatTemplate
-import ui.layout.PageScaffold
-import ui.layout.PageScrollBar
-import ui.layout.pageContentPaddingWithCutout
-import ui.layout.pageReadableWidth
-import ui.layout.pageScrollModifiers
 import ui.clipboard.setPlainText
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-
-internal val logViewerPauseResumeIconSize = 22.dp
+import ui.layout.PageScrollBar
+import ui.layout.pageReadableWidth
+import ui.text.formatTemplate
 
 @Composable
 fun CoreLogsPage(
@@ -96,6 +91,7 @@ fun LogcatLogsPage(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LogViewerPage(
     padding: PaddingValues,
@@ -104,7 +100,6 @@ private fun LogViewerPage(
     showLogMetadata: Boolean = false,
     onClear: suspend () -> Unit = {},
 ) {
-    val isWideScreen = LocalIsWideScreen.current
     val navigator = LocalNavigator.current
     val clipboard = LocalClipboard.current
     val context = LocalContext.current
@@ -112,13 +107,11 @@ private fun LogViewerPage(
     val tipNotifier = services.tipNotifier
     val logFileCreator = services.logFileCreator
     val scope = rememberCoroutineScope()
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
     var refreshing by remember { mutableStateOf(false) }
     var logEntries by remember(repository) { mutableStateOf(repository.entries.value) }
     var paused by remember { mutableStateOf(false) }
     val displayedLogEntries = remember(logEntries) { logEntries.asReversed() }
     val copiedMessage = stringResource(R.string.common_copied)
-    val exportDescription = stringResource(R.string.logs_export)
     val exportedMessage = stringResource(R.string.logs_exported)
     val exportFailedMessage = stringResource(R.string.logs_export_failed)
 
@@ -128,143 +121,115 @@ private fun LogViewerPage(
         }
     }
 
-    PageScaffold(
-        topBar = {
-            AdaptiveTopAppBar(
-                title = title,
-                subtitle = stringResource(R.string.logs_count).formatTemplate("count" to logEntries.size),
-                isWideScreen = isWideScreen,
-                scrollBehavior = topAppBarScrollBehavior,
-                navigationIcon = {
-                    BackNavigationIcon(
-                        onClick = { navigator.pop() },
-                    )
-                },
-                actions = {
-                    NavigationIcon(
-                        onClick = { paused = !paused },
-                        symbol = if (paused) MiuixIcons.Symbol.Play else MiuixIcons.Symbol.Pause,
-                        iconModifier = Modifier.size(logViewerPauseResumeIconSize),
-                        contentDescription = stringResource(
-                            if (paused) R.string.logs_resume else R.string.logs_pause,
-                        ),
-                    )
-                    NavigationIcon(
-                        onClick = {
-                            val exportEntries = logEntries.toList()
-                            scope.launch {
-                                val uri = logFileCreator(logExportFileName(title)) ?: return@launch
-                                runCatching {
-                                    context.exportLogEntries(uri, exportEntries, showLogMetadata)
-                                }.onSuccess {
-                                    tipNotifier.show(exportedMessage)
-                                }.onFailure { error ->
-                                    tipNotifier.showError(error, exportFailedMessage)
-                                }
-                            }
-                        },
-                        symbol = MiuixIcons.Symbol.Share,
-                        contentDescription = exportDescription,
-                    )
-                    NavigationIcon(
-                        onClick = {
-                            scope.launch {
-                                onClear()
-                                repository.clear()
-                                logEntries = emptyList()
-                            }
-                        },
-                        symbol = MiuixIcons.Symbol.Delete,
-                        contentDescription = stringResource(R.string.common_delete),
-                    )
-                },
+    val lazyListState = rememberLazyListState()
+
+    VlessPage(
+        padding = padding,
+        title = title,
+        onBack = { navigator.pop() },
+        actions = {
+            Text(
+                text = stringResource(R.string.logs_count).formatTemplate("count" to logEntries.size),
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalVlessColors.current.muted,
+                modifier = Modifier.padding(horizontal = ActionPadding),
             )
         },
-    ) { innerPadding ->
-        val lazyListState = rememberLazyListState()
-        val contentPadding = pageContentPaddingWithCutout(
-            innerPadding = innerPadding,
-            outerPadding = padding,
-            isWideScreen = isWideScreen,
-        )
-        val listPadding = PaddingValues(bottom = 12.dp)
-
-        Box {
-            Column(
-                modifier = Modifier
-                    .pageReadableWidth()
-                    .fillMaxSize()
-                    .padding(contentPadding),
+    ) { listPadding ->
+        Column(modifier = Modifier.pageReadableWidth().fillMaxSize()) {
+            FlowRow(
+                modifier = Modifier.padding(horizontal = ScreenEdge - ActionPadding),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                LogOutputTitle()
-                Box(modifier = Modifier.weight(1f)) {
-                    PullToRefresh(
-                        isRefreshing = refreshing,
-                        onRefresh = {
-                            if (!refreshing) {
-                                scope.launch {
-                                    refreshing = true
-                                    withFrameNanos { }
-                                    try {
-                                        repository.refresh()
-                                        logEntries = repository.entries.value
-                                    } finally {
-                                        withFrameNanos { }
-                                        refreshing = false
-                                    }
-                                }
+                TextAction(
+                    label = stringResource(if (paused) R.string.logs_resume else R.string.logs_pause),
+                    onClick = { paused = !paused },
+                )
+                TextAction(
+                    label = stringResource(R.string.logs_export),
+                    enabled = logEntries.isNotEmpty(),
+                    onClick = {
+                        val exportEntries = logEntries.toList()
+                        scope.launch {
+                            val uri = logFileCreator(logExportFileName(title)) ?: return@launch
+                            runCatching {
+                                context.exportLogEntries(uri, exportEntries, showLogMetadata)
+                            }.onSuccess {
+                                tipNotifier.show(exportedMessage)
+                            }.onFailure { error ->
+                                tipNotifier.showError(error, exportFailedMessage)
                             }
-                        },
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = listPadding,
-                        topAppBarScrollBehavior = topAppBarScrollBehavior,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                        refreshTexts = listOf(
-                            stringResource(R.string.common_pull_to_refresh),
-                            stringResource(R.string.common_release_to_refresh),
-                            stringResource(R.string.logs_refreshing),
-                            stringResource(R.string.common_refresh_complete),
-                        ),
-                    ) {
-                        LazyColumn(
-                            state = lazyListState,
-                            modifier = Modifier.pageScrollModifiers(
-                                topAppBarScrollBehavior,
-                            ),
-                            contentPadding = listPadding,
-                        ) {
-                            if (displayedLogEntries.isEmpty()) {
-                                item(key = "log_empty") {
-                                    LogEmptyCard()
-                                }
-                            } else {
-                                items(
-                                    items = displayedLogEntries,
-                                    key = { it.id },
-                                ) { entry ->
-                                    LogEntryCard(
-                                        entry = entry,
-                                        showMetadata = showLogMetadata,
-                                        onClick = {
-                                            scope.launch {
-                                                clipboard.setPlainText(entry.displayText(showLogMetadata))
-                                                tipNotifier.show(copiedMessage)
-                                            }
-                                        },
-                                    )
+                        }
+                    },
+                )
+                TextAction(
+                    label = stringResource(R.string.logs_clear),
+                    enabled = logEntries.isNotEmpty(),
+                    onClick = {
+                        scope.launch {
+                            onClear()
+                            repository.clear()
+                            logEntries = emptyList()
+                        }
+                    },
+                )
+            }
+            Box(modifier = Modifier.weight(1f)) {
+                PullToRefreshBox(
+                    isRefreshing = refreshing,
+                    onRefresh = {
+                        if (!refreshing) {
+                            scope.launch {
+                                refreshing = true
+                                withFrameNanos { }
+                                try {
+                                    repository.refresh()
+                                    logEntries = repository.entries.value
+                                } finally {
+                                    withFrameNanos { }
+                                    refreshing = false
                                 }
                             }
                         }
-                    }
-                    PageScrollBar(
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    LazyColumn(
                         state = lazyListState,
-                        scrollBehavior = topAppBarScrollBehavior,
-                        trackPadding = listPadding,
-                        thumbWidth = 5.dp,
-                        thumbMinLength = 48.dp,
-                        thumbColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                    )
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = listPadding,
+                    ) {
+                        if (displayedLogEntries.isEmpty()) {
+                            item(key = "log_empty") {
+                                LogEmptyMessage()
+                            }
+                        } else {
+                            items(
+                                items = displayedLogEntries,
+                                key = { it.id },
+                            ) { entry ->
+                                LogEntryRow(
+                                    entry = entry,
+                                    showMetadata = showLogMetadata,
+                                    onClick = {
+                                        scope.launch {
+                                            clipboard.setPlainText(entry.displayText(showLogMetadata))
+                                            tipNotifier.show(copiedMessage)
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
+                PageScrollBar(
+                    state = lazyListState,
+                    scrollBehavior = null,
+                    trackPadding = listPadding,
+                    thumbWidth = 5.dp,
+                    thumbMinLength = 48.dp,
+                    thumbColor = LocalVlessColors.current.faint,
+                )
             }
         }
     }

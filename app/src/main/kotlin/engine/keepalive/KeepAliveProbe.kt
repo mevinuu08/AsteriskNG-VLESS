@@ -26,6 +26,11 @@ internal object KeepAliveProbe {
         "Mozilla/5.0 (Linux; Android 14; SM-G981B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 
     private const val BufferSizeBytes = 16 * 1024
+    private const val HeadPulseMaxBytes = 1024
+
+    /** Custom target that refused HEAD, so later pulses go straight to GET. */
+    @Volatile
+    private var headRejectedUrl: String? = null
 
     /**
      * Executes a real HTTP/HTTPS keep-alive pulse bound directly to [network]
@@ -41,6 +46,21 @@ internal object KeepAliveProbe {
         val isCustom = endpoint.source.equals("Custom", ignoreCase = true)
         val isHutch = isHutchKeepAliveTarget(endpoint.url) || isHutchKeepAliveTarget(endpoint.displayHost)
         val desiredBytes = targetBytes.coerceIn(256, 512 * 1024)
+
+        val useHead = isCustom && desiredBytes <= HeadPulseMaxBytes && headRejectedUrl != endpoint.url
+        if (useHead) {
+            val head = runSingleHttpPulse(
+                endpoint = endpoint,
+                requestUrl = if (isHutch) endpoint.url else appendCacheBuster(endpoint.url, System.nanoTime()),
+                useRange = false,
+                sendReferer = false,
+                desiredBytes = desiredBytes,
+                network = network,
+                timeoutMs = timeoutMs,
+                requestMethod = "HEAD",
+            )
+            if (head.error == null) return@withContext head
+        }
 
         val first = runSingleHttpPulse(
             endpoint = endpoint,
@@ -65,6 +85,10 @@ internal object KeepAliveProbe {
             first
         }
 
+        val accepted = finalOutcome.error == null ||
+            (isCustom && (finalOutcome.httpCode == 403 || finalOutcome.httpCode == 405))
+        if (useHead && accepted) headRejectedUrl = endpoint.url
+
         if (isCustom && (finalOutcome.httpCode == 403 || finalOutcome.httpCode == 405) && finalOutcome.latencyMs != null) {
             finalOutcome.copy(
                 method = "${finalOutcome.method} (WAF)",
@@ -83,7 +107,10 @@ internal object KeepAliveProbe {
         desiredBytes: Int,
         network: Network?,
         timeoutMs: Int,
+        requestMethod: String = "GET",
     ): KeepAliveProbeOutcome {
+        val isHead = requestMethod == "HEAD"
+        var reusable = false
         val isHttps = requestUrl.startsWith("https://", ignoreCase = true)
         val methodLabel = "${endpoint.source} ${if (isHttps) "HTTPS" else "HTTP"}"
         var connection: HttpURLConnection? = null
@@ -96,11 +123,11 @@ internal object KeepAliveProbe {
                 url.openConnection()
             }) as HttpURLConnection
 
-            connection.instanceFollowRedirects = true
+            connection.instanceFollowRedirects = !isHead
             connection.connectTimeout = timeoutMs
             connection.readTimeout = timeoutMs
             connection.useCaches = false
-            connection.requestMethod = "GET"
+            connection.requestMethod = requestMethod
             connection.setRequestProperty("User-Agent", BrowserUserAgent)
             connection.setRequestProperty(
                 "Accept",
@@ -134,17 +161,24 @@ internal object KeepAliveProbe {
 
             val stream = if (code in 200..399) connection.inputStream else connection.errorStream
             var totalRead = 0L
+            var reachedEnd = stream == null
             if (stream != null) {
                 val localBuf = ByteArray(minOf(BufferSizeBytes, desiredBytes))
                 stream.use { input ->
                     while (totalRead < desiredBytes) {
                         val toRead = minOf(localBuf.size.toLong(), desiredBytes - totalRead).toInt()
                         val n = input.read(localBuf, 0, toRead)
-                        if (n <= 0) break
+                        if (n <= 0) {
+                            reachedEnd = true
+                            break
+                        }
                         totalRead += n
                     }
                 }
             }
+
+            // Leaving the socket open lets the next pulse skip the TCP and TLS handshakes.
+            reusable = isHead || reachedEnd || connection.contentLengthLong == totalRead
 
             val totalElapsedMs = (SystemClock.elapsedRealtime() - tStart).coerceAtLeast(1L)
             val downloadDurationMs = (SystemClock.elapsedRealtime() - firstByteTime).coerceAtLeast(1L)
@@ -207,9 +241,11 @@ internal object KeepAliveProbe {
                 error = msg,
             )
         } finally {
-            try {
-                connection?.disconnect()
-            } catch (_: Throwable) {
+            if (!reusable) {
+                try {
+                    connection?.disconnect()
+                } catch (_: Throwable) {
+                }
             }
         }
     }

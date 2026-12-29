@@ -6,7 +6,9 @@ package engine.vpn
 object VpnDefaults {
     const val LOCAL_PROXY_PORT = 10_808
     const val VPN_APPEND_HTTP_PROXY_FALLBACK_PORT = 10_809
-    const val MTU = 1500
+    // The TUN ends in the local TCP/IP stack, so its MTU is independent of the physical link. Larger
+    // packets cost fewer TUN reads and writes, and 8192 still fits a UDP packet in one Xray buffer.
+    const val MTU = 8192
     const val MTU_MIN = 1280
     const val MTU_MAX = 65_535
     const val IPV4_DNS = "8.8.8.8"

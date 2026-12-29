@@ -6,6 +6,7 @@ package features.proxy.server.editor
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.ui.res.stringResource
 import app.R
 import features.proxy.server.model.ChainProxy
 import features.proxy.server.model.Custom
@@ -21,7 +22,6 @@ import features.proxy.server.model.V2RayParameters
 import features.proxy.server.model.VLESS
 import features.proxy.server.model.VMess
 import features.proxy.server.model.Wireguard
-import androidx.compose.ui.res.stringResource
 
 internal data class ProxyServerEditorOptions(
     val groupOptions: List<ProxyServerEditorGroupOption>,

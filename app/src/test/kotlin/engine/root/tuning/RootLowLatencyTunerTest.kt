@@ -52,4 +52,15 @@ class RootLowLatencyTunerTest {
             parsed,
         )
     }
+
+    @Test
+    fun isLive_detectsValuesResetByReboot() {
+        val tuned = RootLowLatencyProfile.Entries.associate { entry ->
+            RootLowLatencyProfile.sysctlKeyToProcPath(entry.key) to entry.value
+        }
+        assertTrue(RootLowLatencyProfile.isLive { path -> tuned.getValue(path) + "\n" })
+        val slowStart = "/proc/sys/net/ipv4/tcp_slow_start_after_idle"
+        assertFalse(RootLowLatencyProfile.isLive { path -> if (path == slowStart) "1" else tuned.getValue(path) })
+        assertFalse(RootLowLatencyProfile.isLive { "" })
+    }
 }

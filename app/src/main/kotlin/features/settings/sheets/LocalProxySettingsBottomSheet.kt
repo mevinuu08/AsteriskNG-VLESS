@@ -14,7 +14,9 @@ import app.R
 import app.modes.RunModeBpf2Socks
 import app.modes.RunModeTproxy
 import app.modes.usesRootSocksBridge
+import features.settings.LocalProxyCredentialsError
 import features.settings.LocalProxySettingsDraft
+import features.settings.credentialsError
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import ui.components.AdaptiveBottomSheet
 
@@ -53,7 +55,14 @@ internal fun LocalProxySettingsBottomSheet(
         !draft.enableDynamicPort && localPort != null && (localPort == socksPort || localPort == inboundPort) -> conflict
         else -> null
     }
-    val canSave = tproxyError == null && bpfBridgeError == null && socksError == null && portError == null
+    val credentialsError = when (draft.credentialsError) {
+        LocalProxyCredentialsError.Incomplete -> stringResource(R.string.settings_local_proxy_credentials_incomplete)
+        LocalProxyCredentialsError.RequiredForAllInterfaces ->
+            stringResource(R.string.settings_local_proxy_all_interfaces_credentials_required)
+        null -> null
+    }
+    val canSave = tproxyError == null && bpfBridgeError == null && socksError == null && portError == null &&
+        credentialsError == null
 
     AdaptiveBottomSheet(
         show = show,
@@ -122,7 +131,7 @@ internal fun LocalProxySettingsBottomSheet(
                     value = draft.password,
                     onValueChange = { onDraftChange(draft.copy(password = it)) },
                     label = stringResource(R.string.settings_local_proxy_password),
-                    errorText = null,
+                    errorText = credentialsError,
                 )
             }
         }

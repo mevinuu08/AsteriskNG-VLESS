@@ -145,6 +145,7 @@
     <string name="proxy_editor_chain_members">Узлы цепочки прокси</string>
     <string name="proxy_editor_chain_proxy_title">Цепочка прокси (Chain)</string>
     <string name="proxy_editor_continue_save">Все равно сохранить</string>
+    <string name="proxy_editor_copy_link">Копировать ссылку</string>
     <string name="proxy_editor_custom_format_json">Форматировать JSON</string>
     <string name="proxy_editor_custom_json">Конфигурация Xray JSON</string>
     <string name="proxy_editor_custom_json_invalid">Недопустимый синтаксис JSON конфигурации</string>
@@ -181,7 +182,6 @@
     <string name="proxy_editor_password_optional">Пароль (опционально)</string>
     <string name="proxy_editor_port">Портр сервера</string>
     <string name="proxy_editor_preshared_key_optional">PreSharedKey (опционально)</string>
-    <string name="proxy_editor_properties">Свойства</string>
     <string name="proxy_editor_reality_settings">Настройки REALITY</string>
     <string name="proxy_editor_remarks">Имя конфигурации (Заметка)</string>
     <string name="proxy_editor_remote_dns_optional">Удалённый DNS (необязательно, IPv4/IPv6 через запятую; по умолчанию Cloudflare)</string>
@@ -280,9 +280,6 @@
     <string name="subscription_default_group">По умолчанию</string>
     <string name="subscription_delete_group">Удалить группу подписки</string>
     <string name="subscription_edit">Редактировать подписку</string>
-    <string name="subscription_edit_group">Редактировать группу подписки</string>
-    <string name="subscription_group_list">Список групп</string>
-    <string name="subscription_group_list_count">Групп: {count}</string>
     <string name="subscription_group_list_title">Группы подписок</string>
     <string name="subscription_group_name">Имя группы</string>
     <string name="subscription_group_name_duplicate">{name}({ordinal})</string>
@@ -298,17 +295,17 @@
     <string name="subscription_request_headers_invalid">Введите объект JSON с уникальными допустимыми именами заголовков и строковыми значениями.</string>
     <string name="subscription_install_config_failed">Не удалось импортировать подписку</string>
     <string name="subscription_install_config_invalid">Недопустимая ссылка на подписку</string>
+    <string name="subscription_install_confirm_action">Импортировать</string>
+    <string name="subscription_install_confirm_title">Импортировать эту подписку?</string>
     <string name="subscription_install_existing_url">Совпадающий URL подписки уже найден в группе «{name}»; обновляем эту группу</string>
     <string name="subscription_invalid_url">Некорректный URL-адрес подписки</string>
-    <string name="subscription_manual_group">Ручная группа прокси-серверов</string>
+    <string name="subscription_manual_group">Серверы, добавленные вручную</string>
     <string name="subscription_share_export_failed">Не удалось экспортировать группу</string>
     <string name="subscription_share_export_file">Экспортировать ссылки в файл</string>
     <string name="subscription_share_exported">Группа экспортирована</string>
-    <string name="subscription_share_group">Поделиться группой подписки</string>
     <string name="subscription_share_qr_code">QR-код подписки</string>
     <string name="subscription_share_url">Копировать ссылку подписки</string>
     <string name="subscription_unnamed_group">Безымянная группа</string>
-    <string name="subscription_update_group">Обновить группу подписки</string>
     <string name="subscription_update_interval">Обновлять каждые {interval} ч.</string>
     <string name="subscription_update_via_proxy">Обновлять через прокси</string>
     <string name="subscription_update_via_proxy_summary">Задействовать локальное ядро прокси для отправки запросов обновления подписок</string>
@@ -319,7 +316,6 @@
     <string name="subscription_user_agent_custom">Кастомный User-Agent</string>
     <string name="subscription_user_agent_custom_summary">Введите собственное значение заголовка User-Agent</string>
     <string name="subscription_user_agent_v2rayng">v2rayNG</string>
-    <string name="subscription_user_agent_value">User-Agent: {userAgent}</string>
 
     <!-- DNS -->
     <string name="settings_direct_dns">Прямой DNS (Direct DNS)</string>
@@ -492,6 +488,8 @@
     <string name="settings_proxy_ports_conflict">Порты прокси должны различаться.</string>
     <string name="settings_root_socks5_port">Внутренний порт SOCKS5</string>
     <string name="settings_local_proxy">Настройки локального прокси</string>
+    <string name="settings_local_proxy_all_interfaces_credentials_required">Для прослушивания всех интерфейсов нужны имя пользователя и пароль</string>
+    <string name="settings_local_proxy_credentials_incomplete">Укажите имя пользователя и пароль или оставьте оба поля пустыми</string>
     <string name="settings_local_proxy_dynamic_port">Динамический порт локального прокси</string>
     <string name="settings_local_proxy_dynamic_port_summary">Автоматически подбирать свободный порт при каждом запуске службы</string>
     <string name="settings_local_proxy_listen_all_interfaces">Слушать все сетевые интерфейсы</string>
@@ -692,7 +690,6 @@
     <string name="settings_resource_file_update_queued">Добавлено в очередь обновления</string>
     <string name="settings_resource_file_updated">{name} успешно обновлен</string>
     <string name="settings_resource_file_updating">Обновление файла ресурсов</string>
-    <string name="settings_resource_files_add_custom">Добавить кастомный файл ресурсов</string>
     <string name="settings_resource_files_auto_update_hours">Каждые %1$s ч</string>
     <string name="settings_resource_files_auto_update_interval">Интервал обновления (часы)</string>
     <string name="settings_resource_files_auto_update_interval_title">Интервал обновления</string>
@@ -809,14 +806,14 @@
     <string name="core_logs_title">Логи ядра</string>
     <string name="error_log_export_launcher_missing">Компонент экспорта логов не зарегистрирован</string>
     <string name="logcat_logs_title">Logcat</string>
+    <string name="logs_clear">Очистить</string>
     <string name="logs_count">Записей: {count}</string>
-    <string name="logs_export">Экспорт логов</string>
+    <string name="logs_empty">Записей пока нет</string>
+    <string name="logs_export">Сохранить в файл</string>
     <string name="logs_export_failed">Не удалось экспортировать логи</string>
     <string name="logs_exported">Логи успешно экспортированы</string>
-    <string name="logs_output">Вывод журнала</string>
-    <string name="logs_pause">Приостановить обновление журнала</string>
-    <string name="logs_refreshing">Обновление…</string>
-    <string name="logs_resume">Возобновить обновление журнала</string>
+    <string name="logs_pause">Пауза</string>
+    <string name="logs_resume">Продолжить</string>
     <string name="settings_access_logs">Логи доступа</string>
     <string name="settings_log_level">Уровень логирования</string>
     <string name="settings_logcat">Лог Android (Logcat)</string>
@@ -825,7 +822,6 @@
 
     <!-- About and licenses -->
     <string name="about_join_telegram">Наш Telegram-канал</string>
-    <string name="about_other">Разное</string>
     <string name="about_runtime">Среда выполнения</string>
     <string name="about_title">О программе</string>
     <string name="about_view_source">Исходный код на GitHub</string>

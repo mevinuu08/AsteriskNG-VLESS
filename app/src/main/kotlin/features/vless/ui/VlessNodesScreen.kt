@@ -3,11 +3,8 @@
 
 package features.vless.ui
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,31 +12,25 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.SheetValue
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -51,30 +42,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.LocalAppServices
 import app.LocalAppStateStore
 import app.LocalNavigator
 import app.LocalUpdateAppState
-import app.R
 import app.collectAppState
 import app.navigation.Route
-import com.airbnb.lottie.compose.LottieAnimation
-import com.airbnb.lottie.compose.LottieCompositionSpec
-import com.airbnb.lottie.compose.LottieConstants
-import com.airbnb.lottie.compose.animateLottieCompositionAsState
-import com.airbnb.lottie.compose.rememberLottieComposition
 import engine.proxy.ProxyServiceResult
 import engine.proxy.latency.ProxyServerLatencyTestMode
 import engine.proxy.latency.ProxyServerLatencyTestResult
@@ -84,27 +65,23 @@ import features.proxy.server.usecase.TlsCertFingerprintFetcher
 import features.vless.VlessNodeSummary
 import features.vless.parseAndValidateVlessUri
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ConnectionSpeed
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Paste
 import top.yukonga.miuix.kmp.icon.symbol.Scan
 import top.yukonga.miuix.kmp.icon.symbol.Search
-import top.yukonga.miuix.kmp.icon.symbol.SearchBoxClear
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import ui.clipboard.getPlainText
 
 private const val VlessEditResultKey = "vless-node-edit-result"
 
-@OptIn(ExperimentalMaterial3Api::class)
+// Fewer servers than this fit on one screen, so a search box would only be in the way.
+private const val SearchThreshold = 6
+
 @Composable
 fun VlessNodesScreen(
-    backdrop: Backdrop?,
-    batterySaverEnabled: Boolean,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -155,367 +132,191 @@ fun VlessNodesScreen(
         }
     }
 
+    val pasteLink: () -> Unit = {
+        scope.launch {
+            try {
+                val clip = clipboard.getPlainText()?.trim().orEmpty()
+                if (clip.startsWith("vless://", ignoreCase = true) &&
+                    parseAndValidateVlessUri(clip).isSuccess
+                ) {
+                    controller.importVlessUri(clip, selectAfterImport = true)
+                        .onSuccess { imported ->
+                            services.tipNotifier.show("Added ${imported.remarks}")
+                        }
+                        .onFailure {
+                            importUriDraft = clip
+                            showImportSheet = true
+                        }
+                } else {
+                    importUriDraft = clip
+                    showImportSheet = true
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                services.tipNotifier.show(t.message ?: "Couldn't read the clipboard")
+            }
+        }
+    }
+    val scanQrCode: () -> Unit = {
+        scope.launch {
+            try {
+                val scanned = services.qrScanner()?.trim().orEmpty()
+                if (scanned.isEmpty()) return@launch
+                controller.importVlessUri(scanned, selectAfterImport = true)
+                    .onSuccess { imported ->
+                        services.tipNotifier.show("Added ${imported.remarks}")
+                    }
+                    .onFailure { error ->
+                        importUriDraft = scanned
+                        showImportSheet = true
+                        services.tipNotifier.show(error.message ?: "That QR code isn't a vless:// link")
+                    }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                services.tipNotifier.show(t.message ?: "Couldn't scan")
+            }
+        }
+    }
+    val testAll: () -> Unit = {
+        scope.launch {
+            isTestingAll = true
+            try {
+                for (node in filteredServers) {
+                    val res = controller.testLatency(
+                        serverId = node.id,
+                        mode = ProxyServerLatencyTestMode.RealConnection,
+                    )
+                    latencyResults[node.id] = res
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                services.tipNotifier.show(t.message ?: "Couldn't test the servers")
+            } finally {
+                isTestingAll = false
+            }
+        }
+    }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding() + 12.dp,
-            start = 20.dp,
-            end = 20.dp,
-            bottom = contentPadding.calculateBottomPadding() + 108.dp,
+            bottom = contentPadding.calculateBottomPadding(),
         ),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(key = "nodes-header") {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = "Nodes",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = colors.onSurface,
-                    )
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        LiquidGlassSurface(
-                            shape = RoundedCornerShape(50),
-                            backdrop = backdrop,
-                            blurRadius = 18.dp,
-                            containerColor = colors.surfaceContainer,
-                            glassAlpha = 0.78f,
-                            batterySaverEnabled = batterySaverEnabled,
-                        ) {
-                            Text(
-                                text = "${filteredServers.size} Profile${if (filteredServers.size == 1) "" else "s"}",
-                                style = VlessMonoStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-                                color = colors.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                            )
-                        }
-
-                        LiquidGlassSurface(
-                            shape = RoundedCornerShape(50),
-                            backdrop = backdrop,
-                            blurRadius = 18.dp,
-                            containerColor = colors.connectedEmerald.copy(alpha = 0.16f),
-                            glassAlpha = 0.80f,
-                            borderColor = colors.connectedEmerald.copy(alpha = 0.34f),
-                            batterySaverEnabled = batterySaverEnabled,
-                            modifier = Modifier.tactileClickable {
-                                importUriDraft = ""
-                                showImportSheet = true
-                            },
-                        ) {
-                            Text(
-                                text = "+ Import",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colors.connectedEmerald,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            )
-                        }
-                    }
-                }
-
-                // Search Pill
-                LiquidGlassSurface(
-                    shape = RoundedCornerShape(14.dp),
-                    backdrop = backdrop,
-                    blurRadius = 18.dp,
-                    containerColor = colors.surfaceContainer,
-                    glassAlpha = 0.78f,
-                    batterySaverEnabled = batterySaverEnabled,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(9.dp),
-                    ) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
-                            contentDescription = null,
-                            tint = colors.outline,
-                            modifier = Modifier.size(16.dp),
+        item(key = "servers-header") {
+            Column {
+                ScreenTitle(text = "Servers") {
+                    if (state.servers.size > 1) {
+                        TextAction(
+                            label = if (isTestingAll) "Testing…" else "Test all",
+                            onClick = testAll,
+                            enabled = !isTestingAll && filteredServers.isNotEmpty(),
                         )
-                        Box(modifier = Modifier.weight(1f)) {
-                            if (searchQuery.isEmpty()) {
-                                Text(
-                                    text = "Search remarks, host, SNI...",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colors.outline,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            BasicTextField(
-                                state = searchState,
-                                lineLimits = TextFieldLineLimits.SingleLine,
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
-                                cursorBrush = SolidColor(colors.connectedEmerald),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                        if (searchQuery.isNotEmpty()) {
-                            Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.SearchBoxClear),
-                                contentDescription = "Clear search",
-                                tint = colors.onSurfaceVariant,
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .clickable { searchState.clearText() },
-                            )
-                        }
                     }
                 }
-
-                // 3-Button Utility Strip with Tactile Detents
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    NodesActionTile(
-                        symbol = MiuixIcons.Symbol.Paste,
-                        label = "Paste URI",
-                        accentColor = colors.connectedEmerald,
-                        backdrop = backdrop,
-                        batterySaverEnabled = batterySaverEnabled,
-                        onClick = {
-                            scope.launch {
-                                try {
-                                    val clip = clipboard.getPlainText()?.trim().orEmpty()
-                                    if (clip.startsWith("vless://", ignoreCase = true) &&
-                                        parseAndValidateVlessUri(clip).isSuccess
-                                    ) {
-                                        controller.importVlessUri(clip, selectAfterImport = true)
-                                            .onSuccess { imported ->
-                                                services.tipNotifier.show("Imported ${imported.remarks}")
-                                            }
-                                            .onFailure {
-                                                importUriDraft = clip
-                                                showImportSheet = true
-                                            }
-                                    } else {
-                                        importUriDraft = clip
-                                        showImportSheet = true
-                                    }
-                                } catch (e: kotlinx.coroutines.CancellationException) {
-                                    throw e
-                                } catch (t: Throwable) {
-                                    services.tipNotifier.show(t.message ?: "Clipboard import failed")
-                                }
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-
-                    NodesActionTile(
-                        symbol = MiuixIcons.Symbol.Scan,
-                        label = "Scan QR",
-                        accentColor = colors.rootBlue,
-                        backdrop = backdrop,
-                        batterySaverEnabled = batterySaverEnabled,
-                        onClick = {
-                            scope.launch {
-                                try {
-                                    val scanned = services.qrScanner()?.trim().orEmpty()
-                                    if (scanned.isEmpty()) return@launch
-                                    controller.importVlessUri(scanned, selectAfterImport = true)
-                                        .onSuccess { imported ->
-                                            services.tipNotifier.show("Imported ${imported.remarks}")
-                                        }
-                                        .onFailure { error ->
-                                            importUriDraft = scanned
-                                            showImportSheet = true
-                                            services.tipNotifier.show(error.message ?: "Invalid QR VLESS URI")
-                                        }
-                                } catch (e: kotlinx.coroutines.CancellationException) {
-                                    throw e
-                                } catch (t: Throwable) {
-                                    services.tipNotifier.show(t.message ?: "QR scanner failed")
-                                }
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-
-                    NodesActionTile(
-                        symbol = MiuixIcons.Symbol.ConnectionSpeed,
-                        label = if (isTestingAll) "Testing..." else "Test All",
-                        accentColor = colors.latencyAmber,
-                        backdrop = backdrop,
-                        batterySaverEnabled = batterySaverEnabled,
-                        enabled = !isTestingAll && filteredServers.isNotEmpty(),
-                        isLoading = isTestingAll,
-                        onClick = {
-                            scope.launch {
-                                isTestingAll = true
-                                try {
-                                    for (node in filteredServers) {
-                                        val res = controller.testLatency(
-                                            serverId = node.id,
-                                            mode = ProxyServerLatencyTestMode.RealConnection,
-                                        )
-                                        latencyResults[node.id] = res
-                                    }
-                                } catch (e: kotlinx.coroutines.CancellationException) {
-                                    throw e
-                                } catch (t: Throwable) {
-                                    services.tipNotifier.show(t.message ?: "Latency test failed")
-                                } finally {
-                                    isTestingAll = false
-                                }
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
+                if (state.servers.size > SearchThreshold || searchQuery.isNotEmpty()) {
+                    SearchField(
+                        state = searchState,
+                        hint = "Search by name or address",
+                        modifier = Modifier.padding(horizontal = ScreenEdge, vertical = 8.dp),
                     )
                 }
             }
         }
 
-        if (filteredServers.isEmpty()) {
-            item(key = "nodes-empty") {
-                LiquidGlassSurface(
-                    shape = RoundedCornerShape(22.dp),
-                    backdrop = backdrop,
-                    blurRadius = 20.dp,
-                    containerColor = colors.surfaceContainer,
-                    glassAlpha = 0.76f,
-                    batterySaverEnabled = batterySaverEnabled,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = if (state.servers.isEmpty()) "No VLESS nodes yet" else "No matching nodes",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.onSurface,
-                        )
-                        Text(
-                            text = "Paste a vless:// link or scan a QR code to add a profile.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant,
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Button(
-                            onClick = {
-                                importUriDraft = ""
-                                showImportSheet = true
-                            },
-                            shape = RoundedCornerShape(50),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colors.connectedEmerald,
-                                contentColor = colors.onConnectedEmerald,
-                            ),
-                        ) {
-                            Text("Import vless:// URI", fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
+        if (state.servers.isEmpty()) {
+            item(key = "servers-empty") {
+                Text(
+                    text = "Your provider gives you a link that starts with vless://, or a QR code. Add either one below.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.muted,
+                    modifier = Modifier.padding(start = ScreenEdge, end = ScreenEdge, top = 8.dp, bottom = 16.dp),
+                )
+            }
+        } else if (filteredServers.isEmpty()) {
+            item(key = "servers-no-match") {
+                Text(
+                    text = "Nothing matches \"$searchQuery\".",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.muted,
+                    modifier = Modifier.padding(horizontal = ScreenEdge, vertical = 16.dp),
+                )
             }
         } else {
-            itemsIndexed(
+            items(
                 items = filteredServers,
-                key = { _, node -> node.id },
-                contentType = { _, _ -> "vless_node" },
-            ) { index, node ->
-                val isFirst = index == 0
-                val isLast = index == filteredServers.lastIndex
-                val rowShape = RoundedCornerShape(
-                    topStart = if (isFirst) 22.dp else 0.dp,
-                    topEnd = if (isFirst) 22.dp else 0.dp,
-                    bottomStart = if (isLast) 22.dp else 0.dp,
-                    bottomEnd = if (isLast) 22.dp else 0.dp,
-                )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(rowShape)
-                        .background(colors.surfaceContainer.copy(alpha = if (colors.isDark) 0.88f else 0.98f)),
-                ) {
-                    if (!isFirst) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .height(0.7.dp)
-                                .background(colors.hairlineDivider),
-                        )
-                    }
-                    VlessGroupedNodeRow(
-                        node = node,
-                        isSelected = node.id == state.selectedServer?.id,
-                        latencyResult = latencyResults[node.id],
-                        onSelect = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            scope.launch {
-                                try {
-                                    val result = controller.selectServer(
-                                        serverId = node.id,
-                                        requestVpnPermission = services.requestVpnPermission,
-                                    )
-                                    if (result is ProxyServiceResult.Failed) {
-                                        services.tipNotifier.show(result.error.message ?: "Failed to switch server")
-                                    }
-                                } catch (e: kotlinx.coroutines.CancellationException) {
-                                    throw e
-                                } catch (t: Throwable) {
-                                    services.tipNotifier.show(t.message ?: "Failed to switch server")
-                                }
-                            }
-                        },
-                        onEdit = {
-                            val record = appState.proxyServers.firstOrNull { it.id == node.id }
-                            if (record != null) {
-                                navigator.navigateForResult(
-                                    route = Route.ProxyServerEditor(
-                                        ps = record.server,
-                                        serverId = record.id,
-                                        groupId = record.groupId,
-                                        returnGroupId = record.groupId,
-                                        resultKey = VlessEditResultKey,
-                                    ),
-                                    requestKey = VlessEditResultKey,
+                key = { node -> node.id },
+                contentType = { "vless_node" },
+            ) { node ->
+                ServerRow(
+                    node = node,
+                    isSelected = node.id == state.selectedServer?.id,
+                    latencyResult = latencyResults[node.id],
+                    onSelect = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        scope.launch {
+                            try {
+                                val result = controller.selectServer(
+                                    serverId = node.id,
+                                    requestVpnPermission = services.requestVpnPermission,
                                 )
+                                if (result is ProxyServiceResult.Failed) {
+                                    services.tipNotifier.show(result.error.message ?: "Couldn't switch server")
+                                }
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (t: Throwable) {
+                                services.tipNotifier.show(t.message ?: "Couldn't switch server")
                             }
-                        },
-                        onDelete = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            pendingDeleteNode = node
-                        },
-                    )
+                        }
+                    },
+                    onEdit = {
+                        val record = appState.proxyServers.firstOrNull { it.id == node.id }
+                        if (record != null) {
+                            navigator.navigateForResult(
+                                route = Route.ProxyServerEditor(
+                                    ps = record.server,
+                                    serverId = record.id,
+                                    groupId = record.groupId,
+                                    returnGroupId = record.groupId,
+                                    resultKey = VlessEditResultKey,
+                                ),
+                                requestKey = VlessEditResultKey,
+                            )
+                        }
+                    },
+                    onDelete = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        pendingDeleteNode = node
+                    },
+                )
+            }
+        }
+
+        item(key = "servers-add") {
+            Column {
+                if (state.servers.isNotEmpty()) GroupDivider()
+                AddServerRow(MiuixIcons.Symbol.Paste, "Paste a link", pasteLink)
+                AddServerRow(MiuixIcons.Symbol.Scan, "Scan a QR code", scanQrCode)
+                AddServerRow(MiuixIcons.Symbol.Edit, "Type a link") {
+                    importUriDraft = ""
+                    showImportSheet = true
                 }
             }
         }
     }
 
     if (showImportSheet) {
-        val sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
         val parsedPreview = remember(importUriDraft) {
             if (importUriDraft.isBlank()) null else parseAndValidateVlessUri(importUriDraft)
         }
         val parsedNode = parsedPreview?.getOrNull()
 
-        ModalBottomSheet(
-            onDismissRequest = { showImportSheet = false },
-            sheetState = sheetState,
-            containerColor = colors.surfaceContainerLow,
-            contentColor = colors.onSurface,
-        ) {
+        VlessSheet(onDismiss = { showImportSheet = false }) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -523,40 +324,26 @@ fun VlessNodesScreen(
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "Import VLESS URI",
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-                        color = colors.onSurface,
+                        text = "Add a server",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = colors.ink,
+                        modifier = Modifier.weight(1f),
                     )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(colors.surfaceContainerHigh)
-                            .clickable {
-                                scope.launch {
-                                    try {
-                                        clipboard.getPlainText()?.trim()?.let {
-                                            importUriDraft = it
-                                        }
-                                    } catch (e: kotlinx.coroutines.CancellationException) {
-                                        throw e
-                                    } catch (_: Throwable) {
-                                    }
+                    TextAction(
+                        label = "Paste",
+                        onClick = {
+                            scope.launch {
+                                try {
+                                    clipboard.getPlainText()?.trim()?.let { importUriDraft = it }
+                                } catch (e: kotlinx.coroutines.CancellationException) {
+                                    throw e
+                                } catch (_: Throwable) {
                                 }
                             }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                    ) {
-                        Text(
-                            text = "Clipboard",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.rootBlue,
-                        )
-                    }
+                        },
+                    )
                 }
 
                 OutlinedTextField(
@@ -564,106 +351,76 @@ fun VlessNodesScreen(
                     onValueChange = { importUriDraft = it },
                     placeholder = {
                         Text(
-                            text = "vless://uuid@host:443?security=reality&flow=xtls-rprx-vision...",
-                            style = VlessMonoStyle.copy(fontSize = 12.sp),
-                            color = colors.outline,
+                            text = "vless://…",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.muted,
                         )
                     },
-                    textStyle = VlessMonoStyle.copy(fontSize = 12.sp, color = colors.onSurface),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.ink, fontFamily = FontFamily.Monospace),
                     minLines = 3,
                     maxLines = 5,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = colors.connectedEmerald,
-                        unfocusedBorderColor = colors.outlineVariant,
-                        focusedContainerColor = colors.surfaceContainerLowest,
-                        unfocusedContainerColor = colors.surfaceContainerLowest,
-                    ),
+                    shape = ControlShape,
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 if (parsedNode != null) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        PreviewBadgeCard(
-                            title = "Transport",
-                            value = "${parsedNode.parms.type.uppercase()} · ${parsedNode.parms.security.uppercase()}",
-                            accent = colors.rootBlue,
-                            modifier = Modifier.weight(1f),
-                        )
-                        PreviewBadgeCard(
-                            title = "Flow Control",
-                            value = parsedNode.flow.ifBlank { "none" },
-                            accent = colors.connectedEmerald,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                    Text(
+                        text = listOf(
+                            transportLabel(parsedNode.parms.type),
+                            securityLabel(parsedNode.parms.security),
+                            parsedNode.flow,
+                        ).filter(String::isNotBlank).joinToString(", "),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.muted,
+                    )
                     if (parsedNode.parms.security.equals("tls", ignoreCase = true)) {
                         val target = remember(importUriDraft) {
                             TlsCertFingerprintFetcher.extractTargetFromVlessUri(importUriDraft)
                         }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(colors.surfaceContainerHigh)
-                                    .clickable(enabled = !isFetchingCertPin && target != null) {
-                                        val (host, port, sni) = target ?: return@clickable
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        scope.launch {
-                                            isFetchingCertPin = true
-                                            fetchedCertStatus = "Fetching TLS cert from $host:$port..."
-                                            try {
-                                                val result = TlsCertFingerprintFetcher.fetch(host, port, sni)
-                                                result.onSuccess { info ->
-                                                    importUriDraft = TlsCertFingerprintFetcher.applyPinToVlessUri(
-                                                        importUriDraft,
-                                                        info.sha256Hex,
-                                                    )
-                                                    fetchedCertStatus = "Pinned pcs=${info.sha256Hex.take(12)}... (SNI ${info.sni})"
-                                                    services.tipNotifier.show("Certificate fingerprint pinned")
-                                                }.onFailure { err ->
-                                                    fetchedCertStatus = "Fetch failed: ${err.message?.take(60) ?: err.javaClass.simpleName}"
-                                                }
-                                            } catch (e: kotlinx.coroutines.CancellationException) {
-                                                throw e
-                                            } catch (t: Throwable) {
-                                                fetchedCertStatus = "Fetch failed: ${t.message?.take(60) ?: t.javaClass.simpleName}"
-                                            } finally {
-                                                isFetchingCertPin = false
-                                            }
+                        TextAction(
+                            label = when {
+                                isFetchingCertPin -> "Reading the certificate…"
+                                parsedNode.parms.pcs.isNullOrBlank() -> "Trust this server's certificate"
+                                else -> "Certificate trusted. Read it again"
+                            },
+                            enabled = !isFetchingCertPin && target != null,
+                            onClick = {
+                                val (host, port, sni) = target ?: return@TextAction
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                scope.launch {
+                                    isFetchingCertPin = true
+                                    fetchedCertStatus = "Asking $host:$port…"
+                                    try {
+                                        val result = TlsCertFingerprintFetcher.fetch(host, port, sni)
+                                        result.onSuccess { info ->
+                                            importUriDraft = TlsCertFingerprintFetcher.applyPinToVlessUri(
+                                                importUriDraft,
+                                                info.sha256Hex,
+                                            )
+                                            fetchedCertStatus = "Pinned. Fingerprint starts with ${info.sha256Hex.take(12)}, name ${info.sni}."
+                                            services.tipNotifier.show("Certificate saved in the link")
+                                        }.onFailure { err ->
+                                            fetchedCertStatus = "Couldn't read it: ${err.message?.take(60) ?: err.javaClass.simpleName}"
                                         }
+                                    } catch (e: kotlinx.coroutines.CancellationException) {
+                                        throw e
+                                    } catch (t: Throwable) {
+                                        fetchedCertStatus = "Couldn't read it: ${t.message?.take(60) ?: t.javaClass.simpleName}"
+                                    } finally {
+                                        isFetchingCertPin = false
                                     }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                            ) {
-                                Text(
-                                    text = if (isFetchingCertPin) "Fetching..." else "Fetch Cert Pin (SHA-256)",
-                                    style = VlessMonoStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-                                    color = if (isFetchingCertPin) colors.latencyAmber else colors.onSurface,
-                                )
-                            }
-                            if (!parsedNode.parms.pcs.isNullOrBlank()) {
-                                Text(
-                                    text = "pcs set",
-                                    style = VlessMonoStyle.copy(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold),
-                                    color = colors.connectedEmerald,
-                                )
-                            }
-                        }
+                                }
+                            },
+                            modifier = Modifier.offset(x = (-8).dp),
+                        )
                         fetchedCertStatus?.let { statusText ->
                             Text(
                                 text = statusText,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = when {
-                                    statusText.startsWith("Pinned") -> colors.connectedEmerald
-                                    statusText.startsWith("Fetch failed") -> colors.errorRed
-                                    else -> colors.onSurfaceVariant
+                                    statusText.startsWith("Pinned") -> colors.accent
+                                    statusText.startsWith("Couldn't") -> colors.danger
+                                    else -> colors.muted
                                 },
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
@@ -676,20 +433,19 @@ fun VlessNodesScreen(
                         val inferredVcn = parsedNode.parms.vcn.orEmpty()
                         Text(
                             text = if (inferredVcn.isNotBlank()) {
-                                "Auto-converted insecure TLS → vcn=$inferredVcn (or tap Fetch Cert Pin above)"
+                                "This link turned certificate checks off. Asterisk will check for the name $inferredVcn instead."
                             } else {
-                                "Stripped unsupported allowInsecure flag for Xray v26+ (tap Fetch Cert Pin above for self-signed certs)"
+                                "This link turned certificate checks off, which Xray no longer allows. If the server signs its own certificate, trust it above."
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = colors.latencyAmber,
+                            color = colors.warning,
                         )
                     }
                 } else if (importUriDraft.isNotBlank()) {
                     Text(
-                        text = parsedPreview?.exceptionOrNull()?.message
-                            ?: "Enter a valid vless:// URI with UUID, host, and port.",
+                        text = "That isn't a complete vless:// link.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = colors.errorRed,
+                        color = colors.danger,
                     )
                 }
 
@@ -700,28 +456,22 @@ fun VlessNodesScreen(
                                 showImportSheet = false
                                 importUriDraft = ""
                                 scope.launch {
-                                    services.tipNotifier.show("Saved ${imported.remarks}")
+                                    services.tipNotifier.show("Added ${imported.remarks}")
                                 }
                             }
                             .onFailure { error ->
                                 scope.launch {
-                                    services.tipNotifier.show(error.message ?: "Failed to import VLESS URI")
+                                    services.tipNotifier.show(error.message ?: "Couldn't add that link")
                                 }
                             }
                     },
                     enabled = parsedNode != null,
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.connectedEmerald,
-                        contentColor = colors.onConnectedEmerald,
-                        disabledContainerColor = colors.surfaceContainerHigh,
-                        disabledContentColor = colors.outline,
-                    ),
+                    shape = ControlShape,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp),
+                        .heightIn(min = 52.dp),
                 ) {
-                    Text("Save VLESS Profile", fontWeight = FontWeight.SemiBold)
+                    Text("Add server", style = MaterialTheme.typography.titleMedium)
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -733,25 +483,25 @@ fun VlessNodesScreen(
         val isActiveRunning = state.isRunning && targetNode.id == state.selectedServer?.id
         AlertDialog(
             onDismissRequest = { if (!isDeletingNode) pendingDeleteNode = null },
-            containerColor = colors.surfaceContainerLow,
-            titleContentColor = colors.onSurface,
-            textContentColor = colors.onSurfaceVariant,
+            containerColor = colors.sheet,
+            titleContentColor = colors.ink,
+            textContentColor = colors.muted,
             title = {
                 Text(
-                    text = "Delete Config?",
+                    text = "Delete ${targetNode.remarks}?",
                     style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurface,
+                    color = colors.ink,
                 )
             },
             text = {
                 Text(
                     text = if (isActiveRunning) {
-                        "\"${targetNode.remarks}\" is currently connected. Deleting it will disconnect the tunnel and remove this profile."
+                        "You're connected through this server. Deleting it disconnects you."
                     } else {
-                        "Remove \"${targetNode.remarks}\" (${targetNode.host}:${targetNode.port}) from your saved configs?"
+                        "You'll need the link again to add it back."
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
+                    color = colors.muted,
                 )
             },
             dismissButton = {
@@ -759,7 +509,7 @@ fun VlessNodesScreen(
                     onClick = { pendingDeleteNode = null },
                     enabled = !isDeletingNode,
                 ) {
-                    Text("Cancel", color = colors.onSurfaceVariant)
+                    Text("Cancel", color = colors.muted)
                 }
             },
             confirmButton = {
@@ -774,16 +524,16 @@ fun VlessNodesScreen(
                                     latencyResults.remove(targetNode.id)
                                     pendingDeleteNode = null
                                     services.tipNotifier.show(
-                                        if (wasRunning) "Disconnected & deleted ${targetNode.remarks}"
+                                        if (wasRunning) "Disconnected and deleted ${targetNode.remarks}"
                                         else "Deleted ${targetNode.remarks}",
                                     )
                                 }.onFailure { err ->
-                                    services.tipNotifier.show(err.message ?: "Failed to delete config")
+                                    services.tipNotifier.show(err.message ?: "Couldn't delete it")
                                 }
                             } catch (e: kotlinx.coroutines.CancellationException) {
                                 throw e
                             } catch (t: Throwable) {
-                                services.tipNotifier.show(t.message ?: "Failed to delete config")
+                                services.tipNotifier.show(t.message ?: "Couldn't delete it")
                             } finally {
                                 isDeletingNode = false
                             }
@@ -791,8 +541,8 @@ fun VlessNodesScreen(
                     },
                 ) {
                     Text(
-                        text = if (isDeletingNode) "Deleting..." else "Delete",
-                        color = colors.errorRed,
+                        text = if (isDeletingNode) "Deleting…" else "Delete",
+                        color = colors.danger,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -802,79 +552,33 @@ fun VlessNodesScreen(
 }
 
 @Composable
-private fun NodesActionTile(
+private fun AddServerRow(
     symbol: VariableSymbol,
     label: String,
-    accentColor: Color,
-    backdrop: Backdrop?,
-    batterySaverEnabled: Boolean,
-    enabled: Boolean = true,
-    isLoading: Boolean = false,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val colors = LocalVlessColors.current
-    LiquidGlassSurface(
-        shape = RoundedCornerShape(14.dp),
-        backdrop = backdrop,
-        blurRadius = 18.dp,
-        containerColor = colors.surfaceContainer,
-        glassAlpha = 0.88f,
-        batterySaverEnabled = batterySaverEnabled,
-        modifier = modifier.tactileClickable(enabled = enabled, onClick = onClick),
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 52.dp)
+            .padding(horizontal = ScreenEdge),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 10.dp, horizontal = 8.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (isLoading && !batterySaverEnabled) {
-                val scanComp by rememberLottieComposition(
-                    LottieCompositionSpec.RawRes(R.raw.anim_node_scan),
-                )
-                val scanProgress by animateLottieCompositionAsState(
-                    composition = scanComp,
-                    isPlaying = true,
-                    iterations = LottieConstants.IterateForever,
-                )
-                if (scanComp != null) {
-                    LottieAnimation(
-                        composition = scanComp,
-                        progress = { scanProgress },
-                        modifier = Modifier.size(18.dp),
-                    )
-                } else {
-                    Icon(
-                        painter = rememberSymbolPainter(symbol),
-                        contentDescription = label,
-                        tint = accentColor,
-                        modifier = Modifier.size(15.dp),
-                    )
-                }
-            } else {
-                Icon(
-                    painter = rememberSymbolPainter(symbol),
-                    contentDescription = label,
-                    tint = if (enabled) accentColor else colors.outline,
-                    modifier = Modifier.size(15.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
-                color = if (enabled) colors.onSurface else colors.outline,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Icon(
+            painter = rememberSymbolPainter(symbol),
+            contentDescription = null,
+            tint = colors.accent,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(text = label, style = MaterialTheme.typography.bodyLarge, color = colors.accent)
     }
 }
 
 @Composable
-private fun VlessGroupedNodeRow(
+private fun ServerRow(
     node: VlessNodeSummary,
     isSelected: Boolean,
     latencyResult: ProxyServerLatencyTestResult?,
@@ -886,253 +590,55 @@ private fun VlessGroupedNodeRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                if (isSelected) colors.onSurface.copy(alpha = 0.06f) else Color.Transparent,
-            )
-            .clickable(onClick = onSelect)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onSelect)
+            .padding(start = ScreenEdge, end = ScreenEdge - 10.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        RadioButton(
+            selected = isSelected,
+            onClick = null,
+            colors = RadioButtonDefaults.colors(selectedColor = colors.accent, unselectedColor = colors.faint),
+        )
         Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 16.dp, end = 8.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = node.remarks,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (isSelected) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
-                        contentDescription = "Selected",
-                        tint = colors.connectedEmerald,
-                        modifier = Modifier.size(15.dp),
-                    )
-                }
-            }
-
+            Text(
+                text = node.remarks,
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.ink,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 text = "${node.host}:${node.port}",
-                style = VlessMonoStyle.copy(fontSize = 12.sp),
-                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (node.security.isNotBlank()) {
-                    NodeChip(
-                        text = node.security.uppercase(),
-                        color = if (node.security.equals("reality", ignoreCase = true)) {
-                            colors.connectedEmerald
-                        } else {
-                            colors.rootBlue
-                        },
-                    )
-                }
-                NodeChip(text = node.transport.uppercase(), color = colors.onSurfaceVariant)
-                if (node.flow.isNotBlank()) {
-                    NodeChip(
-                        text = if (node.flow.contains("vision", ignoreCase = true)) "Vision" else node.flow,
-                        color = colors.rootBlue,
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.width(10.dp))
-
-        Column(
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            when (latencyResult) {
-                is ProxyServerLatencyTestResult.Success -> {
-                    val badgeColor = if (latencyResult.elapsedMillis < 100) {
-                        colors.connectedEmerald
-                    } else {
-                        colors.latencyAmber
-                    }
-                    val signalBars = when {
-                        latencyResult.elapsedMillis < 60 -> 4
-                        latencyResult.elapsedMillis < 150 -> 3
-                        latencyResult.elapsedMillis < 300 -> 2
-                        else -> 1
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        NodeSignalBars(activeBars = signalBars)
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(badgeColor.copy(alpha = 0.14f))
-                                .padding(horizontal = 8.dp, vertical = 3.dp),
-                        ) {
-                            RollingTickerText(
-                                text = "${latencyResult.elapsedMillis} ms",
-                                style = VlessMonoStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-                                color = badgeColor,
-                            )
-                        }
-                    }
-                }
-                is ProxyServerLatencyTestResult.Failed,
-                is ProxyServerLatencyTestResult.Unsupported -> {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        NodeSignalBars(activeBars = 0)
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(colors.errorRed.copy(alpha = 0.14f))
-                                .padding(horizontal = 8.dp, vertical = 3.dp),
-                        ) {
-                            Text(
-                                text = "Failed",
-                                style = VlessMonoStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-                                color = colors.errorRed,
-                            )
-                        }
-                    }
-                }
-                null -> Box(modifier = Modifier.height(20.dp))
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable(onClick = onEdit)
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
-                ) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Edit),
-                        contentDescription = "Edit node",
-                        tint = colors.outline,
-                        modifier = Modifier.size(13.dp),
-                    )
-                    Text(
-                        text = "Edit",
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                        color = colors.outline,
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable(onClick = onDelete)
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
-                        contentDescription = "Delete node",
-                        tint = colors.errorRed.copy(alpha = 0.85f),
-                        modifier = Modifier.size(13.5.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun NodeChip(
-    text: String,
-    color: Color,
-) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(7.dp))
-            .background(color.copy(alpha = 0.13f))
-            .padding(horizontal = 7.dp, vertical = 2.5.dp),
-    ) {
-        Text(
-            text = text,
-            style = VlessMonoStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
-            color = color,
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun PreviewBadgeCard(
-    title: String,
-    value: String,
-    accent: Color,
-    modifier: Modifier = Modifier,
-) {
-    val colors = LocalVlessColors.current
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.surfaceContainer)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.onSurfaceVariant,
-        )
-        Text(
-            text = value,
-            style = VlessMonoStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-            color = accent,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun NodeSignalBars(
-    activeBars: Int,
-    modifier: Modifier = Modifier,
-) {
-    val colors = LocalVlessColors.current
-    Canvas(
-        modifier = modifier
-            .width(15.dp)
-            .height(12.dp),
-    ) {
-        val barCount = 4
-        val gap = 2.dp.toPx()
-        val barW = ((size.width - gap * (barCount - 1)) / barCount).coerceAtLeast(1.5f)
-        val corner = CornerRadius(1.dp.toPx(), 1.dp.toPx())
-        for (i in 0 until barCount) {
-            val hFrac = 0.30f + (i * 0.233f)
-            val h = size.height * hFrac
-            val x = i * (barW + gap)
-            drawRoundRect(
-                color = if (i < activeBars) colors.onSurface else colors.outlineVariant,
-                topLeft = Offset(x, size.height - h),
-                size = Size(barW, h),
-                cornerRadius = corner,
+            Text(
+                text = node.connectionSummary(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.muted,
             )
         }
+        when (latencyResult) {
+            is ProxyServerLatencyTestResult.Success -> Text(
+                text = "${latencyResult.elapsedMillis} ms",
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.ink,
+            )
+            is ProxyServerLatencyTestResult.Failed,
+            is ProxyServerLatencyTestResult.Unsupported -> Text(
+                text = "No reply",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.danger,
+            )
+            null -> Unit
+        }
+        IconAction(symbol = MiuixIcons.Symbol.Edit, description = "Edit ${node.remarks}", onClick = onEdit)
+        IconAction(symbol = MiuixIcons.Symbol.Delete, description = "Delete ${node.remarks}", onClick = onDelete)
     }
 }
-

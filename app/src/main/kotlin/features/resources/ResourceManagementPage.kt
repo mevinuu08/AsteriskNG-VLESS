@@ -3,65 +3,54 @@
 
 package features.resources
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.CustomResourceFileState
 import app.CustomResourceFileStatus
 import app.LocalAppServices
@@ -77,34 +66,34 @@ import app.customResourceFileNameOrNull
 import app.resourceFileUpdateSource
 import app.statusOf
 import features.resources.runtime.withScannedResourceFiles
+import features.vless.ui.ActionPadding
 import features.vless.ui.AsteriskVlessTheme
-import features.vless.ui.LiquidGlassSurface
+import features.vless.ui.ChoiceRow
+import features.vless.ui.ControlShape
+import features.vless.ui.ListRow
 import features.vless.ui.LocalVlessColors
-import features.vless.ui.VlessMonoStyle
-import features.vless.ui.tactileClickable
+import features.vless.ui.PageHeader
+import features.vless.ui.ScreenEdge
+import features.vless.ui.SectionTitle
+import features.vless.ui.StatusBarCover
+import features.vless.ui.TextAction
+import features.vless.ui.ToggleRow
+import features.vless.ui.VlessSheet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.icon.symbol.Replace
-import top.yukonga.miuix.kmp.icon.symbol.Reset
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import ui.components.BackNavigationIcon
 import ui.components.DeleteConfirmationDialog
 import ui.text.formatTemplate
 import utils.ReadableByteUnit
 import utils.toReadableBytes
 import utils.toReadableDateTimeOrDash
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ResourceManagementPage(
     padding: PaddingValues,
@@ -316,7 +305,6 @@ fun ResourceManagementPage(
         }
 
         val dataFiles = remember { ResourceFileKind.entries.filterNot { it == ResourceFileKind.XrayCore } }
-        val readyCount = dataFiles.count { status.statusOf(it).exists }
         val selectedSourceIndex = appState.resourceFileSource.takeIf { it in sourceOptions.indices } ?: 0
         val selectedSourceName = sourceOptions.getOrElse(selectedSourceIndex) { "Loyalsoldier" }
         val busy = updateQueueState.isBusy
@@ -331,261 +319,80 @@ fun ResourceManagementPage(
                 state = listState,
                 contentPadding = PaddingValues(
                     top = padding.calculateTopPadding() + 12.dp,
-                    start = 20.dp,
-                    end = 20.dp,
-                    bottom = padding.calculateBottomPadding() + 36.dp,
+                    bottom = padding.calculateBottomPadding() + 24.dp,
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // Header
                 item(key = "header") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            BackNavigationIcon(onClick = { navigator.pop() })
-                            Column {
-                                Text(
-                                    text = "Geo & Rules",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = colors.onSurface,
-                                )
-                                Text(
-                                    text = "Auto-fallback: jsDelivr CDN mirrors",
-                                    style = VlessMonoStyle.copy(fontSize = 10.5.sp),
-                                    color = colors.onSurfaceVariant,
-                                )
-                            }
-                        }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            val badgeColor = if (readyCount == dataFiles.size) colors.connectedEmerald else colors.latencyAmber
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .background(badgeColor.copy(alpha = 0.14f))
-                                    .border(0.8.dp, badgeColor.copy(alpha = 0.30f), RoundedCornerShape(50))
-                                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                            ) {
-                                Text(
-                                    text = "$readyCount/${dataFiles.size}",
-                                    style = VlessMonoStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-                                    color = badgeColor,
-                                )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.surfaceContainerHigh)
-                                    .border(0.8.dp, colors.glassBorder, CircleShape)
-                                    .tactileClickable {
-                                        customResourceFileNameState.clearText()
-                                        customResourceFileUrlState.clearText()
-                                        showCustomResourceFileDialog.value = true
-                                    },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
-                                    contentDescription = stringResource(R.string.settings_resource_files_add_custom),
-                                    tint = colors.onSurface,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
-                        }
+                    PageHeader(title = "Rule files", onBack = { navigator.pop() }) {
+                        TextAction(
+                            label = "Add",
+                            onClick = {
+                                customResourceFileNameState.clearText()
+                                customResourceFileUrlState.clearText()
+                                showCustomResourceFileDialog.value = true
+                            },
+                        )
                     }
                 }
 
-                // Source & Auto-Update Control Card
-                item(key = "source_card") {
-                    LiquidGlassSurface(
-                        shape = RoundedCornerShape(22.dp),
-                        backdrop = null,
-                        containerColor = colors.surfaceContainer,
-                        glassAlpha = 0.92f,
-                        batterySaverEnabled = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(colors.surfaceContainerHigh)
-                                    .clickable { showSourceSheet = true }
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = "RULE SOURCE",
-                                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 10.sp),
-                                        color = colors.outline,
-                                    )
-                                    Text(
-                                        text = selectedSourceName,
-                                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp),
-                                        color = colors.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                Text(
-                                    text = "Change",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = colors.onSurfaceVariant,
-                                )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(0.8.dp)
-                                    .background(colors.hairlineDivider),
+                item(key = "source") {
+                    Column(modifier = Modifier.padding(top = 8.dp)) {
+                        ListRow(title = "Download from", detail = selectedSourceName, onClick = { showSourceSheet = true }) {
+                            TextAction(label = "Change", onClick = { showSourceSheet = true })
+                        }
+                        ToggleRow(
+                            title = "Update automatically",
+                            checked = appState.enableResourceAutoUpdate,
+                            onCheckedChange = { enabled ->
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                updateAppState { it.copy(enableResourceAutoUpdate = enabled) }
+                            },
+                        )
+                        if (appState.enableResourceAutoUpdate) {
+                            ListRow(
+                                title = "How often",
+                                value = "Every ${appState.resourceAutoUpdateInterval} hours",
+                                onClick = {
+                                    intervalDraftState.setTextAndPlaceCursorAtEnd(appState.resourceAutoUpdateInterval)
+                                    showIntervalDialog = true
+                                },
                             )
+                        }
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                        val buttonModifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = ScreenEdge, vertical = 8.dp)
+                            .heightIn(min = 52.dp)
+                        if (busy) {
+                            OutlinedButton(
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    resourceFileUpdateCoordinator.cancelAll()
+                                },
+                                shape = ControlShape,
+                                border = BorderStroke(1.dp, colors.faint),
+                                modifier = buttonModifier,
                             ) {
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = "Auto-Update Rules",
-                                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp),
-                                        color = colors.onSurface,
-                                    )
-                                    Text(
-                                        text = if (appState.enableResourceAutoUpdate) {
-                                            "Every ${appState.resourceAutoUpdateInterval}h (tap to change)"
-                                        } else {
-                                            "Schedule periodic background refresh"
-                                        },
-                                        style = VlessMonoStyle.copy(fontSize = 11.sp),
-                                        color = colors.onSurfaceVariant,
-                                        modifier = Modifier.clickable(enabled = appState.enableResourceAutoUpdate) {
-                                            intervalDraftState.setTextAndPlaceCursorAtEnd(appState.resourceAutoUpdateInterval)
-                                            showIntervalDialog = true
-                                        },
-                                    )
-                                }
-                                Switch(
-                                    checked = appState.enableResourceAutoUpdate,
-                                    onCheckedChange = { enabled ->
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        updateAppState { it.copy(enableResourceAutoUpdate = enabled) }
-                                    },
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = colors.background,
-                                        checkedTrackColor = colors.onSurface,
-                                        uncheckedThumbColor = colors.onSurfaceVariant,
-                                        uncheckedTrackColor = colors.surfaceContainerHigh,
-                                    ),
-                                )
+                                Text("Stop updating", color = colors.ink, style = MaterialTheme.typography.titleMedium)
                             }
-
-                            AnimatedVisibility(visible = busy) {
-                                val pct = updateQueueState.progressPercent
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    val label = when (val target = updateQueueState.activeTarget) {
-                                        is ResourceFileUpdateTarget.BuiltIn -> target.kind.displayName
-                                        is ResourceFileUpdateTarget.Custom -> {
-                                            appState.customResourceFiles.firstOrNull { it.id == target.id }?.name ?: "Custom file"
-                                        }
-                                        null -> "Preparing download..."
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                    ) {
-                                        Text(
-                                            text = "Downloading $label",
-                                            style = VlessMonoStyle.copy(fontSize = 11.sp),
-                                            color = colors.latencyAmber,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Text(
-                                            text = pct?.let { "$it%" } ?: "…",
-                                            style = VlessMonoStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-                                            color = colors.onSurface,
-                                        )
-                                    }
-                                    if (pct != null) {
-                                        LinearProgressIndicator(
-                                            progress = { (pct / 100f).coerceIn(0f, 1f) },
-                                            color = colors.onSurface,
-                                            trackColor = colors.surfaceContainerHigh,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(4.dp)
-                                                .clip(RoundedCornerShape(50)),
-                                        )
-                                    } else {
-                                        LinearProgressIndicator(
-                                            color = colors.onSurface,
-                                            trackColor = colors.surfaceContainerHigh,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(4.dp)
-                                                .clip(RoundedCornerShape(50)),
-                                        )
-                                    }
-                                }
-                            }
-
-                            val ctaBg = if (busy) colors.errorRed.copy(alpha = 0.16f) else colors.onSurface
-                            val ctaFg = if (busy) colors.errorRed else colors.background
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(46.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(ctaBg)
-                                    .tactileClickable(enabled = busy || !resourceActionRunning) {
-                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        if (busy) {
-                                            resourceFileUpdateCoordinator.cancelAll()
-                                        } else {
-                                            updateAllFiles()
-                                        }
-                                    },
-                                contentAlignment = Alignment.Center,
+                        } else {
+                            Button(
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    updateAllFiles()
+                                },
+                                enabled = !resourceActionRunning,
+                                shape = ControlShape,
+                                modifier = buttonModifier,
                             ) {
-                                Text(
-                                    text = if (busy) "Cancel Download" else "Update All Rule Files",
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                    color = ctaFg,
-                                )
+                                Text("Update all", style = MaterialTheme.typography.titleMedium)
                             }
                         }
                     }
                 }
 
-                // Rule Databases Header
                 item(key = "section_rules") {
-                    Text(
-                        text = "RULE DATABASES",
-                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 10.5.sp),
-                        color = colors.outline,
-                        modifier = Modifier.padding(top = 6.dp, start = 4.dp),
-                    )
+                    SectionTitle("Built-in")
                 }
 
                 items(dataFiles, key = { it.fileName }) { kind ->
@@ -593,7 +400,7 @@ fun ResourceManagementPage(
                     val displayState = updateQueueState.displayStateOf(target)
                     val progress = if (updateQueueState.activeTarget == target) updateQueueState.progressPercent else null
                     val errText = updateQueueState.lastErrors[target]
-                    AmoledResourceCard(
+                    RuleFileRow(
                         title = kind.displayName,
                         subtitle = kind.friendlyDescription(),
                         status = status.statusOf(kind),
@@ -620,19 +427,14 @@ fun ResourceManagementPage(
                 // Custom Rule Files
                 if (appState.customResourceFiles.isNotEmpty()) {
                     item(key = "section_custom") {
-                        Text(
-                            text = "CUSTOM RULE FILES",
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 10.5.sp),
-                            color = colors.outline,
-                            modifier = Modifier.padding(top = 6.dp, start = 4.dp),
-                        )
+                        SectionTitle("Added by you")
                     }
                     items(appState.customResourceFiles, key = { "custom_${it.id}" }) { customFile ->
                         val target = ResourceFileUpdateTarget.Custom(customFile.id)
                         val customStatus = status.statusOf(customFile)
-                        AmoledResourceCard(
+                        RuleFileRow(
                             title = customFile.name,
-                            subtitle = customFile.url.ifBlank { "Imported local file" },
+                            subtitle = customFile.url.ifBlank { "Added from this phone" },
                             status = customStatus.status,
                             displayState = updateQueueState.displayStateOf(target),
                             progressPercent = if (updateQueueState.activeTarget == target) updateQueueState.progressPercent else null,
@@ -657,21 +459,16 @@ fun ResourceManagementPage(
 
                 // Core Engine Binary
                 item(key = "section_core") {
-                    Text(
-                        text = "CORE ENGINE (ROOT)",
-                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 10.5.sp),
-                        color = colors.outline,
-                        modifier = Modifier.padding(top = 6.dp, start = 4.dp),
-                    )
+                    SectionTitle("Xray core")
                 }
                 item(key = "xray_core") {
                     val coreKind = ResourceFileKind.XrayCore
-                    AmoledResourceCard(
+                    RuleFileRow(
                         title = coreKind.displayName,
                         subtitle = if (status.statusOf(coreKind).isBundledCore) {
-                            "Bundled arm64-v8a Xray core"
+                            "The version that comes with Asterisk"
                         } else {
-                            "Custom root-managed Xray core"
+                            "Your own version"
                         },
                         status = status.statusOf(coreKind),
                         displayState = ResourceFileUpdateDisplayState.Idle,
@@ -703,69 +500,44 @@ fun ResourceManagementPage(
                 }
             }
 
+            StatusBarCover(height = padding.calculateTopPadding(), color = colors.background)
+
             // Source picker modal sheet
             if (showSourceSheet) {
-                val sheetState = rememberBottomSheetState(
-                    initialValue = SheetValue.Hidden,
-                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-                )
-                ModalBottomSheet(
-                    onDismissRequest = { showSourceSheet = false },
-                    sheetState = sheetState,
-                    containerColor = colors.surfaceContainerLow,
-                    contentColor = colors.onSurface,
-                ) {
+                VlessSheet(onDismiss = { showSourceSheet = false }) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                            .selectableGroup()
+                            .padding(bottom = 24.dp),
                     ) {
                         Text(
-                            text = "Select Rule Source",
-                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-                            color = colors.onSurface,
+                            text = "Download from",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = colors.ink,
+                            modifier = Modifier.padding(horizontal = ScreenEdge, vertical = 8.dp),
                         )
                         sourceOptions.forEachIndexed { index, label ->
                             val selected = index == selectedSourceIndex
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(if (selected) colors.onSurface else colors.surfaceContainer)
-                                    .clickable {
-                                        showSourceSheet = false
-                                        if (index == ResourceFileSourceCustom) {
-                                            val cur = appState.resourceFileUpdateSource()
-                                            geoIpUrlDraftState.setTextAndPlaceCursorAtEnd(appState.customResourceFileGeoIpUrl.ifBlank { cur.geoIpUrl })
-                                            geoSiteUrlDraftState.setTextAndPlaceCursorAtEnd(appState.customResourceFileGeoSiteUrl.ifBlank { cur.geoSiteUrl })
-                                            geoIpOnlyCnPrivateUrlDraftState.setTextAndPlaceCursorAtEnd(appState.customResourceFileGeoIpOnlyCnPrivateUrl.ifBlank { cur.geoIpOnlyCnPrivateUrl })
-                                            directCidrIpv4UrlDraftState.setTextAndPlaceCursorAtEnd(appState.customResourceFileDirectCidrIpv4Url.ifBlank { cur.directCidrIpv4Url })
-                                            directCidrIpv6UrlDraftState.setTextAndPlaceCursorAtEnd(appState.customResourceFileDirectCidrIpv6Url.ifBlank { cur.directCidrIpv6Url })
-                                            showCustomSourceDialog = true
-                                        } else {
-                                            updateAppState { it.copy(resourceFileSource = index.coerceIn(sourceOptions.indices)) }
-                                        }
+                            ChoiceRow(
+                                title = label,
+                                selected = selected,
+                                onClick = {
+                                    showSourceSheet = false
+                                    if (index == ResourceFileSourceCustom) {
+                                        val cur = appState.resourceFileUpdateSource()
+                                        geoIpUrlDraftState.setTextAndPlaceCursorAtEnd(appState.customResourceFileGeoIpUrl.ifBlank { cur.geoIpUrl })
+                                        geoSiteUrlDraftState.setTextAndPlaceCursorAtEnd(appState.customResourceFileGeoSiteUrl.ifBlank { cur.geoSiteUrl })
+                                        geoIpOnlyCnPrivateUrlDraftState.setTextAndPlaceCursorAtEnd(appState.customResourceFileGeoIpOnlyCnPrivateUrl.ifBlank { cur.geoIpOnlyCnPrivateUrl })
+                                        directCidrIpv4UrlDraftState.setTextAndPlaceCursorAtEnd(appState.customResourceFileDirectCidrIpv4Url.ifBlank { cur.directCidrIpv4Url })
+                                        directCidrIpv6UrlDraftState.setTextAndPlaceCursorAtEnd(appState.customResourceFileDirectCidrIpv6Url.ifBlank { cur.directCidrIpv6Url })
+                                        showCustomSourceDialog = true
+                                    } else {
+                                        updateAppState { it.copy(resourceFileSource = index.coerceIn(sourceOptions.indices)) }
                                     }
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp),
-                                    color = if (selected) colors.background else colors.onSurface,
-                                )
-                                if (selected) {
-                                    Text(
-                                        text = "ACTIVE",
-                                        style = VlessMonoStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
-                                        color = colors.background,
-                                    )
-                                }
-                            }
+                                },
+                            )
                         }
-                        Spacer(modifier = Modifier.height(16.dp))
                     }
                 }
             }
@@ -830,7 +602,7 @@ fun ResourceManagementPage(
                             Text(
                                 text = stringResource(R.string.common_error_update_interval),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = colors.errorRed,
+                                color = colors.danger,
                                 modifier = Modifier.padding(top = 8.dp),
                             )
                         }
@@ -881,8 +653,9 @@ fun ResourceManagementPage(
     }
 }
 
+/** Tapping the row shows the less common actions. */
 @Composable
-private fun AmoledResourceCard(
+private fun RuleFileRow(
     title: String,
     subtitle: String,
     status: ResourceFileStatus,
@@ -897,243 +670,53 @@ private fun AmoledResourceCard(
     onDelete: (() -> Unit)? = null,
 ) {
     val colors = LocalVlessColors.current
+    var expanded by rememberSaveable { mutableStateOf(false) }
     val idle = displayState == ResourceFileUpdateDisplayState.Idle
-    val buttonsEnabled = actionsEnabled && idle
-
-    val dotColor = when {
-        displayState != ResourceFileUpdateDisplayState.Idle -> colors.latencyAmber
-        !errorMessage.isNullOrBlank() -> colors.errorRed
-        status.exists -> colors.connectedEmerald
-        else -> colors.errorRed
-    }
-    val statusText = when (displayState) {
-        ResourceFileUpdateDisplayState.Running -> progressPercent?.let { "$it%" } ?: "SYNC"
-        ResourceFileUpdateDisplayState.Queued -> "QUEUED"
-        ResourceFileUpdateDisplayState.Idle -> when {
-            !errorMessage.isNullOrBlank() -> "ERR"
-            status.exists -> "READY"
-            else -> "MISSING"
+    val enabled = actionsEnabled && idle
+    val failed = idle && !errorMessage.isNullOrBlank()
+    val state = when {
+        displayState == ResourceFileUpdateDisplayState.Running -> {
+            progressPercent?.let { "Downloading, $it%" } ?: "Downloading…"
+        }
+        displayState == ResourceFileUpdateDisplayState.Queued -> "Waiting to download"
+        failed -> errorMessage
+        !status.exists -> "Missing. Update to download it."
+        else -> {
+            val size = status.sizeBytes.toReadableBytes(maxUnit = ReadableByteUnit.MiB)
+            if (status.isBundledCore) size else "$size, ${status.updatedAtMillis.toReadableDateTimeOrDash()}"
         }
     }
 
-    LiquidGlassSurface(
-        shape = RoundedCornerShape(20.dp),
-        backdrop = null,
-        containerColor = colors.surfaceContainer,
-        glassAlpha = 0.92f,
-        batterySaverEnabled = true,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+    Column {
+        ListRow(
+            title = title,
+            detail = "$subtitle\n$state",
+            detailColor = if (failed || (idle && !status.exists)) colors.danger else null,
+            onClick = { expanded = !expanded },
+            modifier = Modifier.semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" },
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.SpaceBetween,
+            if (onUpdate != null) TextAction(label = "Update", onClick = onUpdate, enabled = enabled)
+        }
+        if (expanded) {
+            FlowRow(
+                modifier = Modifier.padding(horizontal = ScreenEdge - ActionPadding),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
-                        color = colors.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(dotColor.copy(alpha = 0.14f))
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(dotColor),
-                    )
-                    Text(
-                        text = statusText,
-                        style = VlessMonoStyle.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
-                        color = dotColor,
-                    )
-                }
-            }
-
-            if (status.exists) {
-                val sizeStr = status.sizeBytes.toReadableBytes(maxUnit = ReadableByteUnit.MiB)
-                val timeStr = if (status.isBundledCore) "Bundled" else status.updatedAtMillis.toReadableDateTimeOrDash()
-                Text(
-                    text = "$sizeStr · $timeStr",
-                    style = VlessMonoStyle.copy(fontSize = 11.sp),
-                    color = colors.outline,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            if (displayState == ResourceFileUpdateDisplayState.Running) {
-                if (progressPercent != null) {
-                    LinearProgressIndicator(
-                        progress = { (progressPercent / 100f).coerceIn(0f, 1f) },
-                        color = colors.latencyAmber,
-                        trackColor = colors.surfaceContainerHigh,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(50)),
-                    )
-                } else {
-                    LinearProgressIndicator(
-                        color = colors.latencyAmber,
-                        trackColor = colors.surfaceContainerHigh,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(50)),
-                    )
-                }
-            }
-
-            if (!errorMessage.isNullOrBlank() && idle) {
-                Text(
-                    text = errorMessage,
-                    style = VlessMonoStyle.copy(fontSize = 10.5.sp),
-                    color = colors.errorRed,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (onUpdate != null) {
-                    if (displayState == ResourceFileUpdateDisplayState.Running) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(colors.surfaceContainerHigh),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CircularProgressIndicator(
-                                color = colors.latencyAmber,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    } else {
-                        AmoledActionChip(
-                            symbol = MiuixIcons.Symbol.Refresh,
-                            label = "Update",
-                            enabled = actionsEnabled && idle,
-                            primary = true,
-                            onClick = onUpdate,
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(6.dp))
-                }
-                AmoledIconAction(MiuixIcons.Symbol.Replace, "Replace", buttonsEnabled, colors.onSurface, onReplace)
-                if (onRestore != null) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    AmoledIconAction(MiuixIcons.Symbol.Reset, "Restore", buttonsEnabled, colors.onSurface, onRestore)
-                }
-                if (onEdit != null) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    AmoledIconAction(MiuixIcons.Symbol.Edit, "Edit", buttonsEnabled, colors.onSurface, onEdit)
-                }
-                if (onDelete != null) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    AmoledIconAction(MiuixIcons.Symbol.Delete, "Delete", buttonsEnabled, colors.errorRed, onDelete)
-                }
+                TextAction(label = "Use a file from this phone", onClick = onReplace, enabled = enabled)
+                if (onRestore != null) TextAction(label = "Put the original back", onClick = onRestore, enabled = enabled)
+                if (onEdit != null) TextAction(label = "Edit", onClick = onEdit, enabled = enabled)
+                if (onDelete != null) TextAction(label = "Delete", onClick = onDelete, enabled = enabled, color = colors.danger)
             }
         }
-    }
-}
-
-@Composable
-private fun AmoledActionChip(
-    symbol: VariableSymbol,
-    label: String,
-    enabled: Boolean,
-    primary: Boolean,
-    onClick: () -> Unit,
-) {
-    val colors = LocalVlessColors.current
-    val bg = if (primary) colors.onSurface else colors.surfaceContainerHigh
-    val fg = if (primary) colors.background else colors.onSurface
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (enabled) bg else colors.surfaceContainerHigh)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Icon(
-            painter = rememberSymbolPainter(symbol),
-            contentDescription = label,
-            tint = if (enabled) fg else colors.outline,
-            modifier = Modifier.size(13.dp),
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-            color = if (enabled) fg else colors.outline,
-        )
-    }
-}
-
-@Composable
-private fun AmoledIconAction(
-    symbol: VariableSymbol,
-    contentDescription: String,
-    enabled: Boolean,
-    tint: Color,
-    onClick: () -> Unit,
-) {
-    val colors = LocalVlessColors.current
-    Box(
-        modifier = Modifier
-            .size(32.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(colors.surfaceContainerHigh)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = rememberSymbolPainter(symbol),
-            contentDescription = contentDescription,
-            tint = if (enabled) tint else colors.outline,
-            modifier = Modifier.size(15.dp),
-        )
     }
 }
 
 private fun ResourceFileKind.friendlyDescription(): String = when (this) {
-    ResourceFileKind.GeoIp -> "IP country & private LAN routing rules"
-    ResourceFileKind.GeoSite -> "Domain categories, ads & regional bypass"
-    ResourceFileKind.GeoIpOnlyCnPrivate -> "Compact CN + private IP lookup database"
-    ResourceFileKind.DirectCidrIpv4 -> "Direct bypass IPv4 CIDR list"
-    ResourceFileKind.DirectCidrIpv6 -> "Direct bypass IPv6 CIDR list"
+    ResourceFileKind.GeoIp -> "Which country an address is in"
+    ResourceFileKind.GeoSite -> "Website lists, including ads"
+    ResourceFileKind.GeoIpOnlyCnPrivate -> "Addresses in China and private networks"
+    ResourceFileKind.DirectCidrIpv4 -> "IPv4 addresses that skip the VPN"
+    ResourceFileKind.DirectCidrIpv6 -> "IPv6 addresses that skip the VPN"
     ResourceFileKind.XrayCore -> "Xray-core routing binary"
 }
 

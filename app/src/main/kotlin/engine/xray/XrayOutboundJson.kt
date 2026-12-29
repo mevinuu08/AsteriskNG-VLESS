@@ -172,6 +172,8 @@ private fun JsonObject.applyProxyOutboundSettings(appState: AppState, remoteDns:
 
     return withSockopt {
         put("domainStrategy", appState.xrayDirectOutboundDomainStrategy())
+        put("tcpKeepAliveIdle", ProxyTcpKeepAliveSeconds)
+        put("tcpKeepAliveInterval", ProxyTcpKeepAliveSeconds)
     }
 }
 
@@ -323,4 +325,7 @@ private fun Int.toMuxUdp443Mode(): String {
     return MuxUdp443Values.getOrElse(this) { MuxUdp443Values.first() }
 }
 
-private const val XrayFailoverProbeInterval = "10s"
+private const val XrayFailoverProbeInterval = "1m"
+
+// Xray defaults to 45 seconds, which wakes the modem for every idle proxy connection.
+private const val ProxyTcpKeepAliveSeconds = 120

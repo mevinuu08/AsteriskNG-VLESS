@@ -112,8 +112,9 @@ internal fun buildLocalSocksInbound(
     }
 }
 
+/** Other devices can only reach a password-protected proxy; without one it stays on this phone. */
 private fun AppState.localProxyListenAddress(): String {
-    return if (localProxyListenAllInterfaces) {
+    return if (localProxyListenAllInterfaces && isLocalProxyProtected) {
         LocalProxyAllInterfacesAddress
     } else {
         LocalProxyLoopbackAddress

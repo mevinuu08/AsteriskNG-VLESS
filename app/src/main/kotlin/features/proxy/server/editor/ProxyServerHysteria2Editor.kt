@@ -10,16 +10,16 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.key
 import androidx.compose.ui.res.stringResource
 import app.R
 import features.proxy.server.model.Hysteria2
-import top.yukonga.miuix.kmp.basic.SmallTitle
+import features.vless.ui.SectionTitle
 
 private val ObfsOptions = listOf("none", "salamander", "gecko")
 
 internal fun LazyListScope.hysteria2ProxyServer(hy2Edit: Hysteria2) {
     item(key = "properties") {
-        SmallTitle(text = stringResource(R.string.proxy_editor_properties))
         ProxyEditorTextField(stringResource(R.string.proxy_editor_remarks), hy2Edit.remarks) { hy2Edit.remarks = it }
         ProxyEditorTextField(stringResource(R.string.proxy_editor_server), hy2Edit.server) { hy2Edit.server = it }
         ProxyEditorTextField(stringResource(R.string.proxy_editor_port), hy2Edit.port, digitsOnly = true) { hy2Edit.port = it }
@@ -62,7 +62,7 @@ internal fun LazyListScope.hysteria2ProxyServer(hy2Edit: Hysteria2) {
         ProxyEditorTextField(stringResource(R.string.proxy_editor_up_bandwidth), hy2Edit.up) { hy2Edit.up = it }
     }
     item(key = "tls") {
-        SmallTitle(text = stringResource(R.string.proxy_editor_tls_settings))
+        SectionTitle(text = stringResource(R.string.proxy_editor_tls_settings))
         ProxyEditorTextField("SNI", hy2Edit.sni) { hy2Edit.sni = it }
         ProxyEditorFingerprintField(hy2Edit.fp) { hy2Edit.fp = it }
         ProxyEditorTextField("ALPN", hy2Edit.alpn) { hy2Edit.alpn = it }

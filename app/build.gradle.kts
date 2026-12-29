@@ -146,7 +146,6 @@ dependencies {
     implementation(libs.kage)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.libsu.core)
-    implementation(libs.lottie.compose)
     implementation(libs.miuix.ui)
     implementation(libs.miuix.glass)
     implementation(libs.miuix.icons.symbol)

@@ -10,6 +10,7 @@ import app.effectiveFakeDnsEnabled
 import app.modes.RunModeBpf2Socks
 import app.modes.RunModeTproxy
 import app.modes.usesRootSocksBridge
+import engine.proxy.hasLocalProxyCredentials
 import engine.xray.XrayObservatorySettings
 import features.settings.sheets.sanitizeMuxUdp443Index
 
@@ -39,6 +40,16 @@ internal data class LocalProxySettingsDraft(
     val username: String = "",
     val password: String = "",
 )
+
+internal enum class LocalProxyCredentialsError { Incomplete, RequiredForAllInterfaces }
+
+internal val LocalProxySettingsDraft.credentialsError: LocalProxyCredentialsError?
+    get() = when {
+        hasLocalProxyCredentials(username, password) -> null
+        username.isNotBlank() || password.isNotBlank() -> LocalProxyCredentialsError.Incomplete
+        listenAllInterfaces -> LocalProxyCredentialsError.RequiredForAllInterfaces
+        else -> null
+    }
 
 internal fun AppState.toLocalProxySettingsDraft(): LocalProxySettingsDraft {
     return LocalProxySettingsDraft(

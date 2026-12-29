@@ -44,6 +44,9 @@ internal class AppSettingsPreferences(
         }
     }
 
+    /** False until the first [save], which writes every setting at once. */
+    fun hasSavedSettings(): Boolean = preferences.contains(KeyRunMode)
+
     fun load(): AppState {
         val defaults = AppState()
         val customResourceFiles = preferences.getCustomResourceFileList(

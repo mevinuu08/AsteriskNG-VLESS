@@ -111,7 +111,8 @@ private fun Context.generatedProxyServerXrayConfig(
 ): String {
     val copyState = appState.withCopyTargetServer(selectedServer)
     // Portable exports never instantiate the runtime bridge or reserve device ports.
-    val proxy = copyState.toLocalProxyOptions()
+    // They may be shared too, so this phone's proxy login stays out of them.
+    val proxy = copyState.copy(localProxyUsername = "", localProxyPassword = "").toLocalProxyOptions()
     val custom = selectedServer.customXrayConfig()
     val plan = copyState.buildXrayOutboundPlan(selectedServer, custom)
     val inbounds = if (custom?.inbounds != null) {

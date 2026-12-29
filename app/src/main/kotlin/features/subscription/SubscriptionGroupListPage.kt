@@ -5,12 +5,14 @@ package features.subscription
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,12 +23,10 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.AppServices
 import app.AppState
 import app.LocalAppServices
 import app.LocalAppStateStore
-import app.LocalIsWideScreen
 import app.LocalNavigator
 import app.LocalUpdateAppState
 import app.R
@@ -42,46 +42,31 @@ import features.proxy.server.usecase.withUpdatedSubscriptionServers
 import features.subscription.usecase.subscriptionUpdateMessage
 import features.subscription.usecase.toSubscriptionFetchOptions
 import features.subscription.usecase.updateSubscriptions
+import features.vless.ui.ConfirmDialog
+import features.vless.ui.ScreenEdge
+import features.vless.ui.TextAction
+import features.vless.ui.VlessPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import top.yukonga.miuix.kmp.anim.folmeSpring
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
 import ui.clipboard.setPlainText
-import ui.components.BackNavigationIcon
-import ui.components.DeleteConfirmationDialog
-import ui.components.WarningConfirmDialog
-import ui.components.NavigationIcon
 import ui.components.longPressReorderDragHandle
 import ui.components.rememberAsteriskReorderableLazyListState
 import ui.components.rememberReorderPreview
 import ui.components.reorderByIds
-import ui.layout.AdaptiveTopAppBar
 import ui.layout.InlineEditorLayout
 import ui.layout.LocalAdaptiveWindow
-import ui.layout.PageScaffold
-import ui.layout.PageScrollBar
-import ui.layout.pageContentPaddingWithCutout
-import ui.layout.pageListPadding
-import ui.layout.pageScrollModifiers
-import ui.text.formatTemplate
-
-private const val SubscriptionGroupListHeaderItemCount = 1
 
 @Composable
 fun SubscriptionGroupListPage(
     padding: PaddingValues,
 ) {
-    val isWideScreen = LocalIsWideScreen.current
     val navigator = LocalNavigator.current
     val stateStore = LocalAppStateStore.current
     val services = LocalAppServices.current
     val appState by stateStore.collectAppState()
     val updateAppState = LocalUpdateAppState.current
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
     val scope = rememberCoroutineScope()
     val groups = appState.subscriptionGroups
     val subscriptionUpdateResultTemplate = stringResource(R.string.proxy_server_list_subscription_update_result)
@@ -113,6 +98,7 @@ fun SubscriptionGroupListPage(
     // The subscription QR code is shown from the page, not the card, so it survives the menu
     // closing and the card recomposing while the dialog is open.
     var shareQrCodeState by remember { mutableStateOf<SubscriptionGroupShareQrState?>(null) }
+    var sharingGroup by remember { mutableStateOf<SubscriptionGroupState?>(null) }
     val serverCountsByGroup = remember(appState.proxyServers) {
         appState.proxyServers.groupingBy { server -> server.groupId }.eachCount()
     }
@@ -255,38 +241,22 @@ fun SubscriptionGroupListPage(
         }
     }
 
-    PageScaffold(
-        topBar = {
-            AdaptiveTopAppBar(
-                title = stringResource(R.string.subscription_group_list_title),
-                subtitle = stringResource(R.string.subscription_group_list_count).formatTemplate("count" to groups.size),
-                isWideScreen = isWideScreen,
-                scrollBehavior = topAppBarScrollBehavior,
-                navigationIcon = {
-                    BackNavigationIcon(
-                        onClick = { if (showInlineEditor) closeGroupEditor() else navigator.pop() },
-                    )
-                },
-                actions = {
-                    NavigationIcon(
-                        onClick = {
-                            if (!showInlineEditor || !groupEditorDirty) {
-                                openGroupEditor(null)
-                            }
-                        },
-                        symbol = MiuixIcons.Symbol.Add,
-                    )
+    VlessPage(
+        padding = padding,
+        title = stringResource(R.string.subscription_group_list_title),
+        onBack = { if (showInlineEditor) closeGroupEditor() else navigator.pop() },
+        actions = {
+            TextAction(
+                label = stringResource(R.string.common_add),
+                onClick = {
+                    if (!showInlineEditor || !groupEditorDirty) {
+                        openGroupEditor(null)
+                    }
                 },
             )
         },
-    ) { innerPadding ->
+    ) { listPadding ->
         val lazyListState = rememberLazyListState()
-        val contentPadding = pageContentPaddingWithCutout(
-            innerPadding = innerPadding,
-            outerPadding = padding,
-            isWideScreen = isWideScreen,
-        )
-        val listPadding = pageListPadding(contentPadding)
         val preview = rememberReorderPreview(groups, SubscriptionGroupState::id) { ids ->
             updateAppState { state ->
                 state.copy(
@@ -298,7 +268,6 @@ fun SubscriptionGroupListPage(
         val reorderableLazyListState = rememberAsteriskReorderableLazyListState(
             lazyListState = lazyListState,
             itemCount = groups.size,
-            itemIndexOffset = SubscriptionGroupListHeaderItemCount,
             scrollThresholdPadding = listPadding,
             onMove = preview.onMove,
         )
@@ -309,18 +278,15 @@ fun SubscriptionGroupListPage(
             list = {
                 LazyColumn(
                     state = lazyListState,
-                    modifier = Modifier.pageScrollModifiers(topAppBarScrollBehavior),
+                    modifier = Modifier.fillMaxSize(),
                     contentPadding = listPadding,
                 ) {
-                    item(key = "subscription_title") {
-                        SmallTitle(text = stringResource(R.string.subscription_group_list))
-                    }
                     items(
                         items = preview.items,
                         key = { it.id },
                     ) { group ->
                         ReorderableItem(reorderableLazyListState.reorderableState, key = group.id) { isDragging ->
-                            SubscriptionGroupCard(
+                            SubscriptionGroupRow(
                                 group = group,
                                 isDragging = isDragging,
                                 dragModifier = Modifier.longPressReorderDragHandle(
@@ -354,11 +320,13 @@ fun SubscriptionGroupListPage(
                                 } else {
                                     null
                                 },
-                                shareActions = subscriptionGroupShareActions(
-                                    group = group,
-                                    serverCount = serverCountsByGroup[group.id] ?: 0,
-                                ),
-                                onShareAction = { action -> shareGroup(group, action) },
+                                onShare = if (
+                                    subscriptionGroupShareActions(group, serverCountsByGroup[group.id] ?: 0).isNotEmpty()
+                                ) {
+                                    { sharingGroup = group }
+                                } else {
+                                    null
+                                },
                                 onEdit = { requestGroupSwitch(group.id) },
                                 editing = showInlineEditor && group.id == editingGroupId,
                                 editEnabled = !showGroupEditor || (useInlineEditor && group.id != editingGroupId),
@@ -374,7 +342,6 @@ fun SubscriptionGroupListPage(
                         }
                     }
                 }
-                PageScrollBar(lazyListState, contentPadding, topAppBarScrollBehavior)
             },
             editor = { modifier ->
                 SubscriptionGroupEditorDialog(
@@ -386,8 +353,7 @@ fun SubscriptionGroupListPage(
                     onDirtyChanged = { groupEditorDirty = it },
                     inline = useInlineEditor,
                     modifier = modifier.padding(
-                        top = listPadding.calculateTopPadding() + 12.dp,
-                        end = 12.dp,
+                        end = ScreenEdge,
                         bottom = listPadding.calculateBottomPadding(),
                     ),
                     onSave = ::saveGroup,
@@ -397,6 +363,16 @@ fun SubscriptionGroupListPage(
                 )
             },
         )
+        sharingGroup?.let { group ->
+            SubscriptionGroupShareSheet(
+                actions = subscriptionGroupShareActions(group, serverCountsByGroup[group.id] ?: 0),
+                onDismiss = { sharingGroup = null },
+                onAction = { action ->
+                    sharingGroup = null
+                    shareGroup(group, action)
+                },
+            )
+        }
         shareQrCodeState?.let { state ->
             ProxyServerQrCodeDialog(
                 title = state.title,
@@ -405,13 +381,12 @@ fun SubscriptionGroupListPage(
             )
         }
         pendingGroupSwitchId?.let { targetId ->
-            WarningConfirmDialog(
-                show = true,
+            ConfirmDialog(
                 title = stringResource(R.string.editor_switch_unsaved_title),
-                summary = stringResource(R.string.editor_switch_unsaved_message),
-                dismissText = stringResource(R.string.editor_switch_cancel),
-                confirmText = stringResource(R.string.editor_switch_discard),
-                onDismissRequest = { pendingGroupSwitchId = null },
+                message = stringResource(R.string.editor_switch_unsaved_message),
+                dismissLabel = stringResource(R.string.editor_switch_cancel),
+                confirmLabel = stringResource(R.string.editor_switch_discard),
+                onDismiss = { pendingGroupSwitchId = null },
                 onConfirm = {
                     pendingGroupSwitchId = null
                     if (stateStore.state.value.subscriptionGroups.any { it.id == targetId }) {
@@ -421,10 +396,12 @@ fun SubscriptionGroupListPage(
             )
         }
         pendingGroupDeletion?.let { group ->
-            DeleteConfirmationDialog(
-                show = true,
+            ConfirmDialog(
                 title = stringResource(R.string.subscription_delete_group),
-                onDismissRequest = { pendingGroupDeletion = null },
+                message = stringResource(R.string.deletion_confirmation_summary),
+                dismissLabel = stringResource(R.string.common_cancel),
+                confirmLabel = stringResource(R.string.common_delete),
+                onDismiss = { pendingGroupDeletion = null },
                 onConfirm = {
                     pendingGroupDeletion = null
                     deleteGroup(group)

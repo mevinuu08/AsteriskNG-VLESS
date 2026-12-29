@@ -95,6 +95,8 @@ internal class RustKeepAliveDaemon(
             val cfg = shellQuote(configFile.absolutePath)
             val sts = shellQuote(statusFile.absolutePath)
             val pid = shellQuote(pidFile.absolutePath)
+            // An app update moves the binary, so a daemon from the previous version may still run.
+            stopRunningDaemon(matchByName = false)
             val cmd = "rm -f $pid && nohup $bin --config $cfg --status $sts --pid $pid >/dev/null 2>&1 &"
             val result = Shell.cmd(cmd).exec()
             if (!result.isSuccess) return@withContext false
@@ -118,27 +120,37 @@ internal class RustKeepAliveDaemon(
         } catch (_: Throwable) {
         }
         try {
-            val pidText = pidFile.takeIf { it.isFile }?.readText()?.trim()
-            val pid = pidText?.toLongOrNull()
-            if (pid != null && pid > 1L) {
-                Shell.cmd("kill -TERM $pid 2>/dev/null || true").exec()
-            } else {
-                val binName = shellQuote(BinaryFileName)
-                Shell.cmd("pkill -f $binName 2>/dev/null || true").exec()
-            }
+            stopRunningDaemon(matchByName = true)
         } catch (_: Throwable) {
         }
     }
 
-    suspend fun isDaemonAlive(): Boolean = withContext(Dispatchers.IO) {
-        val pid = try {
-            pidFile.takeIf { it.isFile }?.readText()?.trim()?.toLongOrNull()
+    /** Signals only a process that is still our daemon: a stale pid file may name a recycled pid. */
+    private fun stopRunningDaemon(matchByName: Boolean) {
+        val pid = readDaemonPid()
+        if (pid != null) {
+            Shell.cmd(
+                "if grep -qF $BinaryFileName /proc/$pid/cmdline 2>/dev/null; then kill -TERM $pid; i=0; " +
+                    "while [ -d /proc/$pid ] && [ \$i -lt 20 ]; do sleep 0.1; i=\$((i+1)); done; " +
+                    "if [ -d /proc/$pid ]; then kill -KILL $pid; fi; fi 2>/dev/null",
+            ).exec()
+        } else if (matchByName) {
+            Shell.cmd("pkill -f ${shellQuote(BinaryFileName)} 2>/dev/null || true").exec()
+        }
+    }
+
+    private fun readDaemonPid(): Long? {
+        return try {
+            pidFile.takeIf { it.isFile }?.readText()?.trim()?.toLongOrNull()?.takeIf { it > 1L }
         } catch (_: Throwable) {
             null
-        } ?: return@withContext false
-        if (pid <= 1L) return@withContext false
+        }
+    }
+
+    suspend fun isDaemonAlive(): Boolean = withContext(Dispatchers.IO) {
+        val pid = readDaemonPid() ?: return@withContext false
         try {
-            val res = Shell.cmd("kill -0 $pid 2>/dev/null && grep -q $BinaryFileName /proc/$pid/cmdline 2>/dev/null")
+            val res = Shell.cmd("kill -0 $pid 2>/dev/null && grep -qF ${shellQuote(binaryFile.absolutePath)} /proc/$pid/cmdline 2>/dev/null")
                 .exec()
             res.isSuccess
         } catch (_: Throwable) {

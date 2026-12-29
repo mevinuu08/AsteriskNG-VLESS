@@ -144,6 +144,7 @@
     <string name="proxy_editor_chain_members">Thành viên chuỗi proxy</string>
     <string name="proxy_editor_chain_proxy_title">Proxy chuỗi</string>
     <string name="proxy_editor_continue_save">Tiếp tục lưu</string>
+    <string name="proxy_editor_copy_link">Sao chép liên kết</string>
     <string name="proxy_editor_custom_format_json">Định dạng JSON</string>
     <string name="proxy_editor_custom_json">Cấu hình JSON Xray</string>
     <string name="proxy_editor_custom_json_invalid">Cấu hình JSON không hợp lệ</string>
@@ -180,7 +181,6 @@
     <string name="proxy_editor_password_optional">Mật khẩu (tùy chọn)</string>
     <string name="proxy_editor_port">Cổng máy chủ</string>
     <string name="proxy_editor_preshared_key_optional">PreSharedKey (tùy chọn)</string>
-    <string name="proxy_editor_properties">Mục cấu hình</string>
     <string name="proxy_editor_reality_settings">Cấu hình mã hóa lớp truyền tải (realitySettings)</string>
     <string name="proxy_editor_remarks">Tên gợi nhớ</string>
     <string name="proxy_editor_remote_dns_optional">DNS từ xa (tùy chọn, IPv4/IPv6 cách nhau bằng dấu phẩy; mặc định Cloudflare)</string>
@@ -279,9 +279,6 @@
     <string name="subscription_default_group">Mặc định</string>
     <string name="subscription_delete_group">Xóa nhóm đăng ký</string>
     <string name="subscription_edit">Sửa đăng ký</string>
-    <string name="subscription_edit_group">Sửa nhóm đăng ký</string>
-    <string name="subscription_group_list">Danh sách nhóm</string>
-    <string name="subscription_group_list_count">{count} nhóm</string>
     <string name="subscription_group_list_title">Nhóm đăng ký</string>
     <string name="subscription_group_name">Tên nhóm</string>
     <string name="subscription_group_name_duplicate">{name}({ordinal})</string>
@@ -297,17 +294,17 @@
     <string name="subscription_request_headers_invalid">Nhập một đối tượng JSON có tên tiêu đề hợp lệ, không trùng lặp và giá trị dạng chuỗi.</string>
     <string name="subscription_install_config_failed">Nhập đăng ký thất bại</string>
     <string name="subscription_install_config_invalid">Liên kết đăng ký không hợp lệ</string>
+    <string name="subscription_install_confirm_action">Nhập</string>
+    <string name="subscription_install_confirm_title">Nhập đăng ký này?</string>
     <string name="subscription_install_existing_url">Địa chỉ đăng ký đã tồn tại trong "{name}", đang cập nhật nhóm này</string>
     <string name="subscription_invalid_url">URL đăng ký không hợp lệ</string>
-    <string name="subscription_manual_group">Nhóm nút thủ công</string>
+    <string name="subscription_manual_group">Máy chủ bạn tự thêm</string>
     <string name="subscription_share_export_failed">Không thể xuất nhóm</string>
     <string name="subscription_share_export_file">Xuất liên kết ra tệp</string>
     <string name="subscription_share_exported">Đã xuất nhóm</string>
-    <string name="subscription_share_group">Chia sẻ nhóm đăng ký</string>
     <string name="subscription_share_qr_code">Mã QR đăng ký</string>
     <string name="subscription_share_url">Sao chép liên kết đăng ký</string>
     <string name="subscription_unnamed_group">Nhóm chưa đặt tên</string>
-    <string name="subscription_update_group">Cập nhật nhóm đăng ký</string>
     <string name="subscription_update_interval">Cập nhật mỗi {interval} giờ</string>
     <string name="subscription_update_via_proxy">Cập nhật qua proxy</string>
     <string name="subscription_update_via_proxy_summary">Yêu cầu địa chỉ đăng ký thông qua proxy cục bộ</string>
@@ -318,7 +315,6 @@
     <string name="subscription_user_agent_custom">Tùy chỉnh</string>
     <string name="subscription_user_agent_custom_summary">Nhập giá trị tùy chỉnh</string>
     <string name="subscription_user_agent_v2rayng">v2rayNG</string>
-    <string name="subscription_user_agent_value">User-Agent: {userAgent}</string>
 
     <!-- DNS -->
     <string name="settings_direct_dns">DNS kết nối trực tiếp</string>
@@ -491,6 +487,8 @@
     <string name="settings_proxy_ports_conflict">Các cổng proxy phải khác nhau.</string>
     <string name="settings_root_socks5_port">Cổng SOCKS5 nội bộ</string>
     <string name="settings_local_proxy">Cài đặt proxy cục bộ</string>
+    <string name="settings_local_proxy_all_interfaces_credentials_required">Lắng nghe trên mọi giao diện cần có tên đăng nhập và mật khẩu</string>
+    <string name="settings_local_proxy_credentials_incomplete">Nhập cả tên đăng nhập và mật khẩu, hoặc để trống cả hai</string>
     <string name="settings_local_proxy_dynamic_port">Cổng proxy cục bộ động</string>
     <string name="settings_local_proxy_dynamic_port_summary">Tự động chọn cổng khả dụng khi khởi động dịch vụ</string>
     <string name="settings_local_proxy_listen_all_interfaces">Lắng nghe trên mọi giao diện mạng</string>
@@ -691,7 +689,6 @@
     <string name="settings_resource_file_update_queued">Đang chờ cập nhật</string>
     <string name="settings_resource_file_updated">{name} đã được cập nhật</string>
     <string name="settings_resource_file_updating">Đang cập nhật tệp tài nguyên</string>
-    <string name="settings_resource_files_add_custom">Thêm tệp tài nguyên tùy chỉnh</string>
     <string name="settings_resource_files_auto_update_hours">Mỗi %1$s giờ</string>
     <string name="settings_resource_files_auto_update_interval">Chu kỳ cập nhật (giờ)</string>
     <string name="settings_resource_files_auto_update_interval_title">Chu kỳ cập nhật</string>
@@ -808,14 +805,14 @@
     <string name="core_logs_title">Nhật ký lõi</string>
     <string name="error_log_export_launcher_missing">Trình yêu cầu xuất nhật ký chưa được đăng ký</string>
     <string name="logcat_logs_title">Logcat</string>
+    <string name="logs_clear">Xóa</string>
     <string name="logs_count">{count} mục</string>
-    <string name="logs_export">Xuất nhật ký</string>
+    <string name="logs_empty">Chưa có nhật ký</string>
+    <string name="logs_export">Lưu thành tệp</string>
     <string name="logs_export_failed">Xuất nhật ký thất bại</string>
     <string name="logs_exported">Đã xuất nhật ký</string>
-    <string name="logs_output">Đầu ra nhật ký</string>
-    <string name="logs_pause">Tạm dừng cập nhật nhật ký</string>
-    <string name="logs_refreshing">Đang làm mới…</string>
-    <string name="logs_resume">Tiếp tục cập nhật nhật ký</string>
+    <string name="logs_pause">Tạm dừng</string>
+    <string name="logs_resume">Tiếp tục</string>
     <string name="settings_access_logs">Nhật ký truy cập</string>
     <string name="settings_log_level">Cấp độ nhật ký</string>
     <string name="settings_logcat">Logcat</string>
@@ -824,7 +821,6 @@
 
     <!-- About and licenses -->
     <string name="about_join_telegram">Tham gia kênh Telegram của chúng tôi</string>
-    <string name="about_other">Khác</string>
     <string name="about_runtime">Môi trường chạy</string>
     <string name="about_title">Giới thiệu</string>
     <string name="about_view_source">Xem mã nguồn trên GitHub</string>

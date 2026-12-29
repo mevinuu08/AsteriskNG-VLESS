@@ -3,19 +3,16 @@
 
 package features.proxy.server.editor
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.R
@@ -31,16 +29,16 @@ import features.proxy.server.display.strategyGroupLabels
 import features.proxy.server.model.ChainProxy
 import features.proxy.server.model.StrategyGroup
 import features.proxy.server.model.XrayTlsFingerprints
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
+import features.vless.ui.ActionPadding
+import features.vless.ui.FormField
+import features.vless.ui.IconAction
+import features.vless.ui.PickerOption
+import features.vless.ui.PickerRow
+import features.vless.ui.ScreenEdge
+import features.vless.ui.SectionTitle
+import features.vless.ui.TextAction
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
-import ui.components.DropdownPreference
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import ui.components.AsteriskNoWrapTextField
 import ui.text.formatTemplate
 
 internal data class ProxyServerEditorGroupOption(
@@ -74,28 +72,21 @@ internal fun LazyListScope.strategyGroupProxyServer(
             )
         }
 
-        SmallTitle(text = stringResource(R.string.proxy_editor_properties))
         ProxyEditorTextField(stringResource(R.string.proxy_editor_remarks), strategyGroupEdit.remarks) { strategyGroupEdit.remarks = it }
-        DropdownPreference(
+        PickerRow(
             title = stringResource(R.string.proxy_editor_strategy_group_type),
-            items = strategyLabels.values.toList(),
+            options = strategyLabels.values.map { PickerOption(it) },
             selectedIndex = strategyIndex.intValue,
-            modifier = Modifier
-                .padding(horizontal = 12.dp)
-                .padding(bottom = 12.dp),
-            onSelectedIndexChange = { index ->
+            onSelect = { index ->
                 strategyIndex.intValue = index
                 strategyGroupEdit.strategy = strategyValues[index]
             },
         )
-        DropdownPreference(
+        PickerRow(
             title = stringResource(R.string.proxy_editor_strategy_group_source_group),
-            items = effectiveGroupOptions.map { option -> option.label },
+            options = effectiveGroupOptions.map { option -> PickerOption(option.label) },
             selectedIndex = groupIndex.intValue,
-            modifier = Modifier
-                .padding(horizontal = 12.dp)
-                .padding(bottom = 12.dp),
-            onSelectedIndexChange = { index ->
+            onSelect = { index ->
                 groupIndex.intValue = index
                 strategyGroupEdit.subscriptionGroupId = effectiveGroupOptions[index].id
             },
@@ -122,57 +113,41 @@ internal fun LazyListScope.chainProxyServer(
             chainProxyEdit.proxyServerIds = nextMembers.filter { id -> id != unselectedMember.id }
         }
 
-        SmallTitle(text = stringResource(R.string.proxy_editor_properties))
         ProxyEditorTextField(stringResource(R.string.proxy_editor_remarks), chainProxyEdit.remarks) { chainProxyEdit.remarks = it }
-        SmallTitle(text = stringResource(R.string.proxy_editor_chain_members))
+        SectionTitle(text = stringResource(R.string.proxy_editor_chain_members))
         members.forEachIndexed { index, memberId ->
             val selectedIndex = effectiveMemberOptions
                 .indexOfFirst { option -> option.id == memberId }
                 .coerceAtLeast(0)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                DropdownPreference(
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PickerRow(
                     title = stringResource(R.string.proxy_editor_chain_member)
                         .formatTemplate("index" to index + 1),
-                    items = effectiveMemberOptions.map { option -> option.label },
+                    options = effectiveMemberOptions.map { option -> PickerOption(option.label) },
                     selectedIndex = selectedIndex,
                     modifier = Modifier.weight(1f),
-                    onSelectedIndexChange = { optionIndex ->
+                    onSelect = { optionIndex ->
                         updateMembers(members.toMutableList().also { it[index] = effectiveMemberOptions[optionIndex].id })
                     },
                 )
-                IconButton(
-                    modifier = Modifier.size(48.dp),
+                IconAction(
+                    symbol = MiuixIcons.Symbol.Delete,
+                    description = stringResource(R.string.common_delete),
+                    enabled = members.size > 1,
                     onClick = {
-                        if (members.size > 1) {
-                            updateMembers(members.filterIndexed { memberIndex, _ -> memberIndex != index })
-                        }
+                        updateMembers(members.filterIndexed { memberIndex, _ -> memberIndex != index })
                     },
-                ) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
-                        contentDescription = stringResource(R.string.common_delete),
-                    )
-                }
+                    modifier = Modifier.padding(end = ScreenEdge - ActionPadding),
+                )
             }
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            TextButton(
-                text = stringResource(R.string.proxy_editor_chain_add_member),
-                onClick = {
-                    updateMembers(members + unselectedMember.id)
-                },
-            )
-        }
+        TextAction(
+            label = stringResource(R.string.proxy_editor_chain_add_member),
+            onClick = {
+                updateMembers(members + unselectedMember.id)
+            },
+            modifier = Modifier.padding(horizontal = ScreenEdge - ActionPadding),
+        )
     }
 }
 
@@ -187,12 +162,12 @@ internal fun proxyEditorSelectField(
 ): String {
     var selected by remember(value) { mutableStateOf(value) }
     val values = if (selected in options) options else listOf(selected) + options
-    DropdownPreference(
+    val emptyLabel = defaultLabel.ifEmpty { stringResource(R.string.subscription_group_proxy_not_specified) }
+    PickerRow(
         title = title,
-        items = if (defaultLabel.isEmpty()) values else values.map { it.ifEmpty { defaultLabel } },
+        options = values.map { PickerOption(it.ifEmpty { emptyLabel }) },
         selectedIndex = values.indexOf(selected),
-        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-        onSelectedIndexChange = { index ->
+        onSelect = { index ->
             val next = values[index]
             if (next != selected) {
                 selected = next
@@ -239,36 +214,23 @@ internal fun ProxyEditorTextField(
 ) {
     val focusManager = LocalFocusManager.current
     val state = rememberTextFieldState(initialText = initialText)
-    val modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)
-    val keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done)
-    val onKeyboardAction = KeyboardActionHandler { focusManager.clearFocus() }
-    val inputTransformation = InputTransformation {
-        if (digitsOnly && asCharSequence().any { !it.isDigit() }) {
-            revertAllChanges()
-            return@InputTransformation
-        }
-        onValueChange(asCharSequence().toString())
-    }
-    if (multiLine) {
-        AsteriskNoWrapTextField(
-            state = state,
-            label = label,
-            minLines = 5,
-            maxLines = 20,
-            modifier = modifier,
-            inputTransformation = inputTransformation,
-            onKeyboardAction = onKeyboardAction,
-            keyboardOptions = keyboardOptions,
-        )
-    } else {
-        TextField(
-            state = state,
-            label = label,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            modifier = modifier,
-            inputTransformation = inputTransformation,
-            onKeyboardAction = onKeyboardAction,
-            keyboardOptions = keyboardOptions,
-        )
-    }
+    FormField(
+        state = state,
+        label = label,
+        lineLimits = if (multiLine) {
+            TextFieldLineLimits.MultiLine(maxHeightInLines = 20)
+        } else {
+            TextFieldLineLimits.SingleLine
+        },
+        modifier = Modifier.padding(horizontal = ScreenEdge).padding(top = 4.dp, bottom = 10.dp),
+        inputTransformation = {
+            if (digitsOnly && asCharSequence().any { !it.isDigit() }) {
+                revertAllChanges()
+            } else {
+                onValueChange(asCharSequence().toString())
+            }
+        },
+        onKeyboardAction = { focusManager.clearFocus() },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+    )
 }

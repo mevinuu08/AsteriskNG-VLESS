@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
@@ -27,22 +26,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.LocalAppServices
 import app.R
 import features.proxy.server.model.Custom
 import features.proxy.server.model.formatCustomXrayConfigJson
+import features.vless.ui.FormField
+import features.vless.ui.ScreenEdge
+import features.vless.ui.SectionTitle
+import features.vless.ui.ToggleRow
 import kotlinx.coroutines.launch
-import ui.layout.CodeEditorFocusLayout
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ConvertFile
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import ui.layout.CodeEditorFocusLayout
 
 @Composable
 internal fun CustomProxyServerEditor(
@@ -96,41 +97,36 @@ internal fun CustomProxyServerEditor(
             .padding(contentPadding)
             .consumeWindowInsets(contentPadding),
         supportingContent = {
-            SmallTitle(text = stringResource(R.string.proxy_editor_properties))
-            TextField(
+            FormField(
                 label = stringResource(R.string.proxy_editor_remarks),
                 state = remarksState,
-                lineLimits = TextFieldLineLimits.SingleLine,
                 inputTransformation = InputTransformation {
                     remarks = asCharSequence().toString()
                     customEdit.remarks = remarks
                 },
                 modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
+                    .padding(horizontal = ScreenEdge)
+                    .padding(bottom = 14.dp),
                 onKeyboardAction = { focusManager.clearFocus() },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             )
-            SwitchPreference(
+            ToggleRow(
                 title = stringResource(R.string.proxy_editor_custom_override_inbound_dns),
-                summary = stringResource(R.string.proxy_editor_custom_override_inbound_dns_summary),
+                detail = stringResource(R.string.proxy_editor_custom_override_inbound_dns_summary),
                 checked = overrideAsteriskInboundAndDns,
                 onCheckedChange = { checked ->
                     overrideAsteriskInboundAndDns = checked
                     customEdit.overrideAsteriskInboundAndDns = checked
                 },
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
             )
 
-            SmallTitle(text = stringResource(R.string.proxy_editor_custom_json))
+            SectionTitle(text = stringResource(R.string.proxy_editor_custom_json))
         },
     ) { editorModifier ->
         Box(
             modifier = editorModifier
-                .padding(horizontal = 12.dp)
-                .padding(bottom = 12.dp),
+                .padding(horizontal = ScreenEdge)
+                .padding(top = 8.dp, bottom = 12.dp),
         ) {
             JsonCodeEditor(
                 state = configJsonState,

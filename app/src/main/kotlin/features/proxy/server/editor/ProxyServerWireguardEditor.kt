@@ -4,15 +4,15 @@
 package features.proxy.server.editor
 
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.key
 import androidx.compose.ui.res.stringResource
 import app.R
 import features.proxy.server.model.Wireguard
-import top.yukonga.miuix.kmp.basic.SmallTitle
+import features.vless.ui.SectionTitle
 import ui.text.formatTemplate
 
 internal fun LazyListScope.wireguardProxyServer(wgEdit: Wireguard) {
     item(key = "properties") {
-        SmallTitle(text = stringResource(R.string.proxy_editor_properties))
         ProxyEditorTextField(stringResource(R.string.proxy_editor_remarks), wgEdit.remarks) { wgEdit.remarks = it }
         ProxyEditorTextField(stringResource(R.string.proxy_editor_server), wgEdit.server) { wgEdit.server = it }
         ProxyEditorTextField(stringResource(R.string.proxy_editor_port), wgEdit.port, digitsOnly = true) { wgEdit.port = it }
@@ -29,7 +29,7 @@ internal fun LazyListScope.wireguardProxyServer(wgEdit: Wireguard) {
     }
     wgEdit.additionalPeers.forEachIndexed { index, peer ->
         item(key = "peer-$index") {
-            SmallTitle(text = stringResource(R.string.proxy_editor_wireguard_peer).formatTemplate("index" to index + 2))
+            SectionTitle(text = stringResource(R.string.proxy_editor_wireguard_peer).formatTemplate("index" to index + 2))
             ProxyEditorTextField(stringResource(R.string.proxy_editor_server), peer.server) { peer.server = it }
             ProxyEditorTextField(stringResource(R.string.proxy_editor_port), peer.port, digitsOnly = true) { peer.port = it }
             ProxyEditorTextField("PublicKey", peer.publicKey) { peer.publicKey = it }

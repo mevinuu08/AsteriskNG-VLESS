@@ -4,8 +4,8 @@
 package engine.keepalive
 
 import android.net.Network
-import java.io.BufferedReader
-import java.io.InputStreamReader
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +22,8 @@ internal object KeepAliveTargetResolver {
     private const val OoklaXmlApiUrl = "https://www.speedtest.net/speedtest-servers-static.php"
     private const val FastComApiUrl =
         "https://api.fast.com/netflix/speedtest/v2?https=true&token=YXNkZmFzZGxmbnNkYWZoYXNkZmhrYWxm&urlCount=3"
+
+    private const val MaxResponseBytes = 512 * 1024
 
     private fun cloudflareFallback(pulseMode: KeepAlivePulseMode): KeepAliveEndpoint {
         val bytes = pulseMode.targetBytes.coerceAtLeast(1024)
@@ -205,8 +207,8 @@ internal object KeepAliveTargetResolver {
             connection.setRequestProperty("Cache-Control", "no-cache")
             try {
                 if (connection.responseCode !in 200..299) return null
-                BufferedReader(InputStreamReader(connection.inputStream)).use { reader ->
-                    reader.readText()
+                connection.inputStream.use { input ->
+                    input.readNBytesCompat(MaxResponseBytes).decodeToString()
                 }
             } finally {
                 connection.disconnect()
@@ -216,5 +218,17 @@ internal object KeepAliveTargetResolver {
         } catch (_: Throwable) {
             null
         }
+    }
+
+    // InputStream.readNBytes requires API 33.
+    private fun InputStream.readNBytesCompat(limit: Int): ByteArray {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        while (output.size() < limit) {
+            val count = read(buffer, 0, minOf(buffer.size, limit - output.size()))
+            if (count < 0) break
+            output.write(buffer, 0, count)
+        }
+        return output.toByteArray()
     }
 }

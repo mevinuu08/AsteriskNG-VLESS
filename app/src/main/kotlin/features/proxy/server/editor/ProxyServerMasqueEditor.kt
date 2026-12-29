@@ -4,15 +4,15 @@
 package features.proxy.server.editor
 
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.key
 import androidx.compose.ui.res.stringResource
 import app.R
 import features.proxy.server.model.Masque
 import features.proxy.server.model.MasqueAlpnOptions
-import top.yukonga.miuix.kmp.basic.SmallTitle
+import features.vless.ui.SectionTitle
 
 internal fun LazyListScope.masqueProxyServer(masqueEdit: Masque) {
     item(key = "properties") {
-        SmallTitle(text = stringResource(R.string.proxy_editor_properties))
         ProxyEditorTextField(stringResource(R.string.proxy_editor_remarks), masqueEdit.remarks) {
             masqueEdit.remarks = it
         }
@@ -42,7 +42,7 @@ internal fun LazyListScope.masqueProxyServer(masqueEdit: Masque) {
         }
     }
     item(key = "tls") {
-        SmallTitle(text = stringResource(R.string.proxy_editor_tls_settings))
+        SectionTitle(text = stringResource(R.string.proxy_editor_tls_settings))
         ProxyEditorTextField("SNI", masqueEdit.sni) {
             masqueEdit.sni = it
         }
@@ -56,7 +56,7 @@ internal fun LazyListScope.masqueProxyServer(masqueEdit: Masque) {
         }
     }
     item(key = "warp") {
-        SmallTitle(text = stringResource(R.string.proxy_editor_masque_warp_settings))
+        SectionTitle(text = stringResource(R.string.proxy_editor_masque_warp_settings))
         ProxyEditorTextField("PrivateKey", masqueEdit.warpPrivateKey) {
             masqueEdit.warpPrivateKey = it
         }

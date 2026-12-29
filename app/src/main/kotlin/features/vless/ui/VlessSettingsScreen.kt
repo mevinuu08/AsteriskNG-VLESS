@@ -3,10 +3,11 @@
 
 package features.vless.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.PersistableBundle
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,26 +21,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -51,53 +42,37 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.LocalAppServices
 import app.LocalAppStateStore
 import app.LocalNavigator
 import app.LocalUpdateAppState
 import app.collectAppState
 import app.navigation.Route
-import engine.keepalive.KeepAliveTargetMode
-import engine.keepalive.formatKeepAliveSpeed
+import engine.proxy.isLocalProxyProtected
+import engine.proxy.toLocalProxyOptions
+import engine.proxy.withLocalProxyCredentials
+import features.settings.LocalProxySettingsDraft
+import features.settings.sheets.LocalProxySettingsBottomSheet
+import features.settings.toLocalProxySettingsDraft
 import features.settings.usecase.SwitchRunModeResult
+import features.settings.withLocalProxySettings
 import features.vless.RootTransportMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import system.ANDROID_PACKAGE_SCOPE_ALL
 import system.InstalledPackageInfo
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Activity
-import top.yukonga.miuix.kmp.icon.symbol.AuthenticityCheck
-import top.yukonga.miuix.kmp.icon.symbol.BatteryPowerSavingMode
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.ConnectionSpeed
-import top.yukonga.miuix.kmp.icon.symbol.GlobalVpn
-import top.yukonga.miuix.kmp.icon.symbol.GridView
-import top.yukonga.miuix.kmp.icon.symbol.Info
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Power
 import top.yukonga.miuix.kmp.icon.symbol.Search
-import top.yukonga.miuix.kmp.icon.symbol.Sleep
 import top.yukonga.miuix.kmp.icon.symbol.Tune
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VlessSettingsScreen(
-    backdrop: Backdrop?,
-    batterySaverEnabled: Boolean,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -116,11 +91,37 @@ fun VlessSettingsScreen(
 
     var showBypassPicker by remember { mutableStateOf(false) }
     var showKeepAliveSheet by remember { mutableStateOf(false) }
+    var confirmPreset by remember { mutableStateOf(false) }
+    var showLocalProxySheet by remember { mutableStateOf(false) }
+    var localProxyDraft by remember { mutableStateOf(LocalProxySettingsDraft()) }
 
     LaunchedEffect(Unit) {
         controller.checkRootStatus()
         controller.refreshNormalVpnStatus()
         controller.refreshLowLatencyTcpStatus()
+    }
+
+    val tap: () -> Unit = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    val switchMode: (RootTransportMode) -> Unit = { mode ->
+        tap()
+        val wasRunning = state.isRunning
+        scope.launch {
+            try {
+                when (val result = controller.switchRootMode(mode)) {
+                    is SwitchRunModeResult.RootUnavailable -> services.tipNotifier.show("Asterisk doesn't have root access")
+                    is SwitchRunModeResult.StopFailed -> {
+                        services.tipNotifier.show(result.error.message ?: "Couldn't stop the current mode")
+                    }
+                    is SwitchRunModeResult.Success -> services.tipNotifier.show(
+                        if (wasRunning) "Switched to ${mode.label()}. Connect again to use it" else "Switched to ${mode.label()}",
+                    )
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                services.tipNotifier.show(t.message ?: "Couldn't switch mode")
+            }
+        }
     }
 
     Column(
@@ -129,529 +130,270 @@ fun VlessSettingsScreen(
             .verticalScroll(rememberScrollState())
             .padding(
                 top = contentPadding.calculateTopPadding() + 12.dp,
-                start = 20.dp,
-                end = 20.dp,
-                bottom = contentPadding.calculateBottomPadding() + 108.dp,
+                bottom = contentPadding.calculateBottomPadding(),
             ),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // Bold Left-Aligned Header + Root Status Pill
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = "Settings",
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.onSurface,
-            )
-
-            val rootBadgeColor = when (state.rootAvailable) {
-                true -> colors.connectedEmerald
-                false -> colors.errorRed
-                null -> colors.latencyAmber
-            }
-            val rootBadgeText = when (state.rootAvailable) {
-                true -> "su · Root"
-                false -> "No Root"
-                null -> "Checking..."
-            }
-
-            LiquidGlassSurface(
-                shape = RoundedCornerShape(50),
-                backdrop = backdrop,
-                blurRadius = 18.dp,
-                containerColor = rootBadgeColor.copy(alpha = 0.12f),
-                glassAlpha = 0.78f,
-                borderColor = rootBadgeColor.copy(alpha = 0.30f),
-                batterySaverEnabled = batterySaverEnabled,
-                modifier = Modifier.tactileClickable {
-                    scope.launch {
-                        try {
-                            controller.checkRootStatus()
-                        } catch (e: kotlinx.coroutines.CancellationException) {
-                            throw e
-                        } catch (t: Throwable) {
-                            services.tipNotifier.show(t.message ?: "Root check failed")
-                        }
-                    }
-                },
+        ScreenTitle(text = "Settings")
+        if (state.rootAvailable == false) {
+            ListRow(
+                title = "No root access",
+                detail = "Allow Asterisk in your root manager, then check again.",
+                detailColor = colors.danger,
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.5.dp)
-                            .clip(CircleShape)
-                            .background(rootBadgeColor),
-                    )
-                    Text(
-                        text = rootBadgeText,
-                        style = VlessMonoStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-                        color = rootBadgeColor,
-                    )
-                }
+                TextAction(label = "Check again", onClick = { scope.launch { controller.checkRootStatus() } })
             }
         }
 
-        // Section 1: Kernel Engine
-        SettingsSectionLabel(title = "Kernel Engine")
-        LiquidGlassSurface(
-            shape = RoundedCornerShape(22.dp),
-            backdrop = backdrop,
-            blurRadius = 22.dp,
-            containerColor = colors.surfaceContainer,
-            glassAlpha = 0.78f,
-            batterySaverEnabled = batterySaverEnabled,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                RootEngineRow(
-                    symbol = MiuixIcons.Symbol.Power,
-                    badgeColor = colors.connectedEmerald,
-                    title = "TPROXY Redirect",
-                    subtitle = "Zero-copy kernel intercept · Lowest battery",
-                    selected = state.transportMode == RootTransportMode.Tproxy,
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        scope.launch {
-                            try {
-                                when (val res = controller.switchRootMode(RootTransportMode.Tproxy)) {
-                                    is SwitchRunModeResult.RootUnavailable -> services.tipNotifier.show("Root (su) unavailable")
-                                    is SwitchRunModeResult.StopFailed -> services.tipNotifier.show(res.error.message ?: "Stop failed")
-                                    is SwitchRunModeResult.Success -> services.tipNotifier.show("Switched to Root TPROXY")
-                                }
-                            } catch (e: kotlinx.coroutines.CancellationException) {
-                                throw e
-                            } catch (t: Throwable) {
-                                services.tipNotifier.show(t.message ?: "Mode switch failed")
-                            }
-                        }
-                    },
-                )
-                SettingsInsetDivider()
-                RootEngineRow(
-                    symbol = MiuixIcons.Symbol.ConnectionSpeed,
-                    badgeColor = colors.rootBlue,
-                    title = "BPF2SOCKS eBPF",
-                    subtitle = "Cgroup socket hook · High throughput",
-                    selected = state.transportMode == RootTransportMode.Bpf2Socks,
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        scope.launch {
-                            try {
-                                when (val res = controller.switchRootMode(RootTransportMode.Bpf2Socks)) {
-                                    is SwitchRunModeResult.RootUnavailable -> services.tipNotifier.show("Root (su) unavailable")
-                                    is SwitchRunModeResult.StopFailed -> services.tipNotifier.show(res.error.message ?: "Stop failed")
-                                    is SwitchRunModeResult.Success -> services.tipNotifier.show("Switched to Root BPF2SOCKS")
-                                }
-                            } catch (e: kotlinx.coroutines.CancellationException) {
-                                throw e
-                            } catch (t: Throwable) {
-                                services.tipNotifier.show(t.message ?: "Mode switch failed")
-                            }
-                        }
-                    },
-                )
-                SettingsInsetDivider()
-                RootEngineRow(
-                    symbol = MiuixIcons.Symbol.Tune,
-                    badgeColor = colors.onSurfaceVariant,
-                    title = "TUN2SOCKS Fallback",
-                    subtitle = "Virtual interface compatibility mode",
-                    selected = state.transportMode == RootTransportMode.Tun2Socks,
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        scope.launch {
-                            try {
-                                when (val res = controller.switchRootMode(RootTransportMode.Tun2Socks)) {
-                                    is SwitchRunModeResult.RootUnavailable -> services.tipNotifier.show("Root (su) unavailable")
-                                    is SwitchRunModeResult.StopFailed -> services.tipNotifier.show(res.error.message ?: "Stop failed")
-                                    is SwitchRunModeResult.Success -> services.tipNotifier.show("Switched to Root TUN2SOCKS")
-                                }
-                            } catch (e: kotlinx.coroutines.CancellationException) {
-                                throw e
-                            } catch (t: Throwable) {
-                                services.tipNotifier.show(t.message ?: "Mode switch failed")
-                            }
-                        }
-                    },
-                )
-            }
+        SectionTitle("Mode", modifier = Modifier.padding(top = 0.dp))
+        Column(modifier = Modifier.selectableGroup()) {
+            ChoiceRow(
+                title = "TPROXY",
+                detail = "Recommended. Uses the least battery.",
+                selected = state.transportMode == RootTransportMode.Tproxy,
+                onClick = { switchMode(RootTransportMode.Tproxy) },
+            )
+            ChoiceRow(
+                title = "BPF2SOCKS",
+                detail = "Needs a kernel with eBPF support.",
+                selected = state.transportMode == RootTransportMode.Bpf2Socks,
+                onClick = { switchMode(RootTransportMode.Bpf2Socks) },
+            )
+            ChoiceRow(
+                title = "TUN2SOCKS",
+                detail = "Try this if the other two don't work on your phone.",
+                selected = state.transportMode == RootTransportMode.Tun2Socks,
+                onClick = { switchMode(RootTransportMode.Tun2Socks) },
+            )
         }
 
-        // Section 2: Power & Throughput
-        SettingsSectionLabel(title = "Power & Throughput")
-        LiquidGlassSurface(
-            shape = RoundedCornerShape(22.dp),
-            backdrop = backdrop,
-            blurRadius = 22.dp,
-            containerColor = colors.surfaceContainer,
-            glassAlpha = 0.78f,
-            batterySaverEnabled = batterySaverEnabled,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                SettingsSwitchRow(
-                    symbol = MiuixIcons.Symbol.BatteryPowerSavingMode,
-                    badgeColor = colors.rootBlue,
-                    title = "Deep Sleep Freeze",
-                    subtitle = "Suspend idle core wakeups when off-screen",
-                    checked = state.lowBatteryModeEnabled,
-                    onCheckedChange = { enabled ->
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        controller.setLowBatteryMode(enabled)
-                    },
-                )
-                SettingsInsetDivider()
-                SettingsSwitchRow(
-                    symbol = MiuixIcons.Symbol.Sleep,
-                    badgeColor = colors.onSurfaceVariant,
-                    title = "Silent Traffic Mode",
-                    subtitle = "Disable notification polling for 0 idle wakeups",
-                    checked = !appState.enableTrafficStatsNotification,
-                    onCheckedChange = { disabled ->
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        updateAppState { current ->
-                            current.copy(enableTrafficStatsNotification = !disabled)
-                        }
-                    },
-                )
-                SettingsInsetDivider()
-                val tcpStatus = state.lowLatencyTcpStatus
-                val tcpSubtitle = when {
-                    tcpStatus.error != null -> "Root error: ${tcpStatus.error}"
-                    state.lowLatencyTcpEnabled && tcpStatus.congestionControl.isNotBlank() -> {
-                        val bbrTag = if (tcpStatus.bbrSupported) " · fq pacing" else " · kernel lacks BBR"
-                        "Active: ${tcpStatus.congestionControl}$bbrTag · MTU probe"
-                    }
-                    tcpStatus.congestionControl.isNotBlank() && tcpStatus.bbrSupported -> {
-                        "Opt-in BBR, fq pacing & MTU probe (now ${tcpStatus.congestionControl})"
-                    }
-                    tcpStatus.congestionControl.isNotBlank() -> {
-                        "Opt-in buffers, TFO & MTU probe (now ${tcpStatus.congestionControl}, no BBR)"
-                    }
-                    else -> "Opt-in BBR, fq pacing & MTU probing (reversible)"
-                }
-                SettingsSwitchRow(
-                    symbol = MiuixIcons.Symbol.ConnectionSpeed,
-                    badgeColor = colors.connectedEmerald,
-                    title = "Low-Latency TCP (BBR)",
-                    subtitle = tcpSubtitle,
-                    checked = state.lowLatencyTcpEnabled,
-                    onCheckedChange = { enabled ->
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        scope.launch {
-                            try {
-                                val res = controller.setRootLowLatencyTcp(enabled)
-                                val msg = when {
-                                    res.error != null -> res.error
-                                    enabled && res.bbrSupported -> "Applied ${res.congestionControl} + ${res.appliedCount} TCP sysctls"
-                                    enabled -> "Applied ${res.appliedCount} TCP sysctls (kernel has no BBR)"
-                                    else -> "Restored default kernel TCP settings"
-                                }
-                                services.tipNotifier.show(msg)
-                            } catch (e: kotlinx.coroutines.CancellationException) {
-                                throw e
-                            } catch (t: Throwable) {
-                                services.tipNotifier.show(t.message ?: "TCP tuning failed")
-                            }
-                        }
-                    },
-                )
-                SettingsInsetDivider()
-                SettingsSwitchRow(
-                    symbol = MiuixIcons.Symbol.Tune,
-                    badgeColor = colors.onSurfaceVariant,
-                    title = "Packet Sniffing",
-                    subtitle = if (appState.enableSniffing) {
-                        "On · Required for domain/geosite routing rules"
-                    } else {
-                        "Off · Lower Xray CPU & heat on global routing"
-                    },
-                    checked = appState.enableSniffing,
-                    onCheckedChange = { enabled ->
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        updateAppState { current ->
-                            current.copy(enableSniffing = enabled)
-                        }
-                    },
-                )
-                SettingsInsetDivider()
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            controller.applyLowBatteryFullSpeedPreset(fullSpeedGlobalRouting = true)
-                            scope.launch {
-                                services.tipNotifier.show("Applied Full-Speed Low-Heat VLESS preset")
-                            }
-                        }
-                        .padding(horizontal = 16.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    IconBadge(symbol = MiuixIcons.Symbol.ConnectionSpeed, tint = colors.latencyAmber)
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "Full-Speed Direct Preset",
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp),
-                            color = colors.onSurface,
-                        )
-                        Text(
-                            text = "No Mux · No Sniff · Stale DNS · Root TPROXY",
-                            style = VlessMonoStyle.copy(fontSize = 11.sp),
-                            color = colors.onSurfaceVariant,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.connectedEmerald.copy(alpha = 0.14f))
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                    ) {
-                        Text(
-                            text = "Apply",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.connectedEmerald,
-                        )
-                    }
-                }
-            }
-        }
-
-        // Section 3: Normal VPN Coexistence
-        SettingsSectionLabel(title = "Normal VPN Coexistence")
-        LiquidGlassSurface(
-            shape = RoundedCornerShape(22.dp),
-            backdrop = backdrop,
-            blurRadius = 22.dp,
-            containerColor = colors.surfaceContainer,
-            glassAlpha = 0.78f,
-            batterySaverEnabled = batterySaverEnabled,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                SettingsSwitchRow(
-                    symbol = MiuixIcons.Symbol.AuthenticityCheck,
-                    badgeColor = colors.connectedEmerald,
-                    title = "Auto-Ignore tun+ Interfaces",
-                    subtitle = if (state.activeNormalVpn.hasActiveNormalVpn) {
-                        "Coexisting with ${state.activeNormalVpn.interfaceNames.joinToString(", ")}"
-                    } else {
-                        "Coexist with WireGuard, Proton & Android VPNs"
-                    },
-                    checked = state.normalVpnCoexistenceEnabled,
-                    onCheckedChange = { enabled ->
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        controller.setNormalVpnCoexistence(enabled)
-                    },
-                )
-                SettingsInsetDivider()
-                SettingsSwitchRow(
-                    symbol = MiuixIcons.Symbol.GlobalVpn,
-                    badgeColor = colors.onSurface,
-                    title = "NetMerge FOSS Coexistence",
-                    subtitle = if (state.activeNormalVpn.netMergeInstalled) {
-                        "org.netmerge.android detected · UID auto-bypassed"
-                    } else {
-                        "Auto-bypass org.netmerge.android (Wi-Fi + Cellular)"
-                    },
-                    checked = state.netMergeCoexistenceEnabled,
-                    onCheckedChange = { enabled ->
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        controller.setNetMergeCoexistence(enabled)
-                    },
-                )
-                SettingsInsetDivider()
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showBypassPicker = true }
-                        .padding(horizontal = 16.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    IconBadge(symbol = MiuixIcons.Symbol.GridView, tint = colors.rootBlue)
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "Bypassed VPN Apps",
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp),
-                            color = colors.onSurface,
-                        )
-                        Text(
-                            text = if (state.normalVpnBypassPackages.isEmpty()) {
-                                "Exclude control sockets from root intercept"
-                            } else {
-                                "${state.normalVpnBypassPackages.size} app(s) isolated"
+        SectionTitle("Battery and speed")
+        ToggleRow(
+            title = "Pause when the phone is idle",
+            detail = "Experimental. Saves battery, but messages can arrive late. Also turns off live speed and access logs.",
+            checked = state.lowBatteryModeEnabled,
+            onCheckedChange = {
+                tap()
+                controller.setLowBatteryMode(it)
+            },
+        )
+        ToggleRow(
+            title = "Live speed in the notification",
+            detail = "Uses a little more battery.",
+            checked = appState.enableTrafficStatsNotification,
+            onCheckedChange = { enabled ->
+                tap()
+                updateAppState { current -> current.copy(enableTrafficStatsNotification = enabled) }
+            },
+        )
+        val tcpStatus = state.lowLatencyTcpStatus
+        ToggleRow(
+            title = "Tune the phone's TCP settings",
+            detail = when {
+                tcpStatus.error != null -> "Couldn't apply: ${tcpStatus.error}"
+                state.lowLatencyTcpEnabled && !tcpStatus.bbrSupported -> "On. This kernel doesn't have BBR, so the gain is smaller."
+                state.lowLatencyTcpEnabled -> "On, using ${tcpStatus.congestionControl.ifBlank { "BBR" }}."
+                else -> "Can lower ping on busy networks. Turning it off puts the old values back."
+            },
+            detailColor = if (tcpStatus.error != null) colors.danger else null,
+            checked = state.lowLatencyTcpEnabled,
+            onCheckedChange = { enabled ->
+                tap()
+                scope.launch {
+                    try {
+                        val result = controller.setRootLowLatencyTcp(enabled)
+                        services.tipNotifier.show(
+                            when {
+                                result.error != null -> result.error
+                                enabled -> "TCP settings changed"
+                                else -> "Old TCP settings are back"
                             },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.rootBlue.copy(alpha = 0.14f))
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        Text(
-                            text = "${state.normalVpnBypassPackages.size}",
-                            style = VlessMonoStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-                            color = colors.rootBlue,
-                        )
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
-                            contentDescription = null,
-                            tint = colors.rootBlue,
-                            modifier = Modifier.size(12.dp),
-                        )
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (t: Throwable) {
+                        services.tipNotifier.show(t.message ?: "Couldn't change TCP settings")
                     }
                 }
-            }
-        }
+            },
+        )
+        ToggleRow(
+            title = "Read website names",
+            detail = "Rules that match websites need this. Turning it off saves some battery.",
+            checked = appState.enableSniffing,
+            onCheckedChange = { enabled ->
+                tap()
+                updateAppState { current -> current.copy(enableSniffing = enabled) }
+            },
+        )
+        ListRow(
+            title = "Use the fastest settings",
+            detail = "Sends everything through the VPN and turns off extras.",
+            onClick = { confirmPreset = true },
+        )
 
-        // Section 4: Mobile Keep-Alive (No VPN Required)
-        SettingsSectionLabel(title = "Mobile Keep-Alive (No VPN)")
-        val kaCfg = keepAliveUi.config
-        val kaStat = keepAliveUi.status
-        LiquidGlassSurface(
-            shape = RoundedCornerShape(22.dp),
-            backdrop = backdrop,
-            blurRadius = 22.dp,
-            containerColor = colors.surfaceContainer,
-            glassAlpha = 0.78f,
-            batterySaverEnabled = batterySaverEnabled,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                SettingsSwitchRow(
-                    symbol = MiuixIcons.Symbol.Activity,
-                    badgeColor = colors.rootBlue,
-                    title = "Keep Mobile Data Alive",
-                    subtitle = when {
-                        !kaCfg.enabled -> "HTTP Range bursts to speedtest.net / fast.com"
-                        kaStat.waitingForCellular -> kaStat.networkLabel
-                        kaStat.activeHost.isNotBlank() && kaStat.lastLatencyMs != null -> {
-                            val spd = kaStat.lastSpeedMbps?.let { " · ${formatKeepAliveSpeed(it)}" } ?: ""
-                            "${kaStat.activeHost} · ${kaStat.lastLatencyMs} ms$spd"
-                        }
-                        else -> "${kaCfg.mode.shortLabel} · ${kaCfg.pulseMode.shortLabel} / ${kaCfg.sanitizedIntervalSeconds}s"
-                    },
-                    checked = kaCfg.enabled,
-                    onCheckedChange = { enabled ->
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        keepAliveController.setEnabled(enabled)
-                    },
-                )
-                SettingsInsetDivider()
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showKeepAliveSheet = true }
-                        .padding(horizontal = 16.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    IconBadge(symbol = MiuixIcons.Symbol.ConnectionSpeed, tint = colors.connectedEmerald)
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "Target, Burst Size & Interval",
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp),
-                            color = colors.onSurface,
-                        )
-                        val targetLabel = if (kaCfg.mode == KeepAliveTargetMode.Custom) {
-                            kaCfg.customHost.ifBlank { "Custom domain / URL" }
-                        } else {
-                            kaCfg.mode.shortLabel
-                        }
-                        Text(
-                            text = "$targetLabel · ${kaCfg.pulseMode.shortLabel} every ${kaCfg.sanitizedIntervalSeconds}s",
-                            style = VlessMonoStyle.copy(fontSize = 11.sp),
-                            color = colors.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
-                        contentDescription = null,
-                        tint = colors.outline,
-                        modifier = Modifier.size(14.dp),
-                    )
-                }
-                SettingsInsetDivider()
-                SettingsSwitchRow(
-                    symbol = MiuixIcons.Symbol.GlobalVpn,
-                    badgeColor = colors.connectedEmerald,
-                    title = "Mobile Data Only",
-                    subtitle = "Pause on Wi-Fi · still runs over cellular with VPN on",
-                    checked = kaCfg.cellularOnly,
-                    onCheckedChange = { enabled ->
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        keepAliveController.setCellularOnly(enabled)
-                    },
-                )
-                SettingsInsetDivider()
-                SettingsSwitchRow(
-                    symbol = MiuixIcons.Symbol.Sleep,
-                    badgeColor = colors.onSurfaceVariant,
-                    title = "Screen-Off Low-Power Backoff",
-                    subtitle = "3x / 60s min (5 min for Hutch LK) when display is off",
-                    checked = kaCfg.screenOffBackoff,
-                    onCheckedChange = { enabled ->
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        keepAliveController.setScreenOffBackoff(enabled)
-                    },
-                )
-            }
-        }
+        SectionTitle("Other VPNs")
+        ToggleRow(
+            title = "Work alongside another VPN",
+            detail = if (state.activeNormalVpn.hasActiveNormalVpn) {
+                "${state.activeNormalVpn.interfaceNames.joinToString()} is on now."
+            } else {
+                "WireGuard, Proton and similar apps keep their own connection."
+            },
+            checked = state.normalVpnCoexistenceEnabled,
+            onCheckedChange = {
+                tap()
+                controller.setNormalVpnCoexistence(it)
+            },
+        )
+        ToggleRow(
+            title = "Leave NetMerge alone",
+            detail = if (state.activeNormalVpn.netMergeInstalled) "NetMerge is installed." else "NetMerge isn't installed.",
+            checked = state.netMergeCoexistenceEnabled,
+            onCheckedChange = {
+                tap()
+                controller.setNetMergeCoexistence(it)
+            },
+        )
+        ListRow(
+            title = "VPN apps to leave alone",
+            value = state.normalVpnBypassPackages.size.takeIf { it > 0 }?.toString() ?: "None",
+            onClick = { showBypassPicker = true },
+        )
 
-        // Section 5: Core & Diagnostics
-        SettingsSectionLabel(title = "Core & Diagnostics")
-        LiquidGlassSurface(
-            shape = RoundedCornerShape(22.dp),
-            backdrop = backdrop,
-            blurRadius = 22.dp,
-            containerColor = colors.surfaceContainer,
-            glassAlpha = 0.78f,
-            batterySaverEnabled = batterySaverEnabled,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                DiagnosticNavRow(MiuixIcons.Symbol.Activity, colors.rootBlue, "Core & Engine Logs") {
-                    navigator.push(Route.CoreLogs)
-                }
-                SettingsInsetDivider()
-                DiagnosticNavRow(MiuixIcons.Symbol.GlobalVpn, colors.connectedEmerald, "Subscriptions & Groups") {
-                    navigator.push(Route.SubscriptionGroupList)
-                }
-                SettingsInsetDivider()
-                DiagnosticNavRow(MiuixIcons.Symbol.Tune, colors.latencyAmber, "GeoIP & Rule Resources") {
-                    navigator.push(Route.ResourceManagement)
-                }
-                SettingsInsetDivider()
-                DiagnosticNavRow(MiuixIcons.Symbol.Info, colors.onSurfaceVariant, "About AsteriskNG") {
-                    navigator.push(Route.About)
-                }
+        val keepAliveConfig = keepAliveUi.config
+        val keepAliveStatus = keepAliveUi.status
+        SectionTitle("Keep mobile data awake")
+        ToggleRow(
+            title = "Send a small request now and then",
+            detail = when {
+                !keepAliveConfig.enabled -> "Stops the network from putting your connection to sleep."
+                keepAliveStatus.waitingForCellular -> "Waiting for mobile data."
+                keepAliveStatus.lastLatencyMs != null -> "Last reply in ${keepAliveStatus.lastLatencyMs} ms."
+                else -> "On."
+            },
+            checked = keepAliveConfig.enabled,
+            onCheckedChange = {
+                tap()
+                keepAliveController.setEnabled(it)
+            },
+        )
+        ListRow(
+            title = "Where and how often",
+            detail = "${keepAliveConfig.targetLabel()}, every ${keepAliveConfig.sanitizedIntervalSeconds} seconds",
+            onClick = { showKeepAliveSheet = true },
+        )
+        ToggleRow(
+            title = "Only on mobile data",
+            detail = "Pauses on Wi-Fi.",
+            checked = keepAliveConfig.cellularOnly,
+            onCheckedChange = {
+                tap()
+                keepAliveController.setCellularOnly(it)
+            },
+        )
+        ToggleRow(
+            title = "Slow down with the screen off",
+            detail = "At most one request every 5 minutes.",
+            checked = keepAliveConfig.screenOffBackoff,
+            onCheckedChange = {
+                tap()
+                keepAliveController.setScreenOffBackoff(it)
+            },
+        )
+
+        SectionTitle("Local proxy")
+        val localProxy = appState.toLocalProxyOptions()
+        val reconnectHint = if (appState.proxyRunning) ". Reconnect to use it" else ""
+        if (appState.isLocalProxyProtected) {
+            ListRow(
+                title = "Password is on",
+                detail = "The username is ${localProxy.username}.",
+            ) {
+                TextAction(
+                    label = "Copy password",
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        context.copySecret(localProxy.password)
+                        scope.launch { services.tipNotifier.show("Password copied") }
+                    },
+                )
+            }
+        } else {
+            ListRow(
+                title = "No password",
+                detail = "Any app on this phone can use your VPN. If you turn the password on, " +
+                    "apps already using the proxy will need it.",
+                detailColor = colors.danger,
+            ) {
+                TextAction(
+                    label = "Turn on",
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        updateAppState { current -> current.withLocalProxyCredentials() }
+                        scope.launch { services.tipNotifier.show("Password is on$reconnectHint") }
+                    },
+                )
             }
         }
+        ListRow(
+            title = "Address and port",
+            value = "${localProxy.listenAddress}:${localProxy.port}",
+            onClick = {
+                localProxyDraft = appState.toLocalProxySettingsDraft()
+                showLocalProxySheet = true
+            },
+        )
+
+        GroupDivider(modifier = Modifier.padding(top = 8.dp))
+        ListRow(title = "Subscriptions", onClick = { navigator.push(Route.SubscriptionGroupList) })
+        ListRow(title = "Rule files", onClick = { navigator.push(Route.ResourceManagement) })
+        ListRow(title = "Logs", onClick = { navigator.push(Route.CoreLogs) })
+        ListRow(title = "About Asterisk", onClick = { navigator.push(Route.About) })
     }
 
-    if (showBypassPicker) {
-        val sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    if (confirmPreset) {
+        AlertDialog(
+            onDismissRequest = { confirmPreset = false },
+            title = { Text("Use the fastest settings?") },
+            text = {
+                Text(
+                    "This replaces your routing rules, so all traffic goes through the VPN. " +
+                        "It also turns off multiplexing, website names, live speed and access logs. " +
+                        "Your old rules can't be brought back.",
+                )
+            },
+            dismissButton = { TextButton(onClick = { confirmPreset = false }) { Text("Cancel") } },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmPreset = false
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        controller.applyLowBatteryFullSpeedPreset(fullSpeedGlobalRouting = true)
+                        scope.launch { services.tipNotifier.show("Fastest settings are on") }
+                    },
+                ) {
+                    Text("Replace my rules")
+                }
+            },
         )
+    }
+
+    LocalProxySettingsBottomSheet(
+        show = showLocalProxySheet,
+        runMode = appState.runMode,
+        lockInboundProxyPort = appState.proxyRunning,
+        draft = localProxyDraft,
+        onDraftChange = { localProxyDraft = it },
+        onDismissRequest = { showLocalProxySheet = false },
+        onSave = {
+            val draft = localProxyDraft
+            val editedRunMode = appState.runMode
+            updateAppState { current -> current.withLocalProxySettings(draft, editedRunMode) }
+            showLocalProxySheet = false
+        },
+    )
+
+    if (showBypassPicker) {
         var allPackages by remember { mutableStateOf<List<InstalledPackageInfo>>(emptyList()) }
         val pickerQueryState = rememberTextFieldState("")
         val pickerQuery = pickerQueryState.text.toString()
@@ -685,12 +427,7 @@ fun VlessSettingsScreen(
             }
         }
 
-        ModalBottomSheet(
-            onDismissRequest = { showBypassPicker = false },
-            sheetState = sheetState,
-            containerColor = colors.surfaceContainerLow,
-            contentColor = colors.onSurface,
-        ) {
+        VlessSheet(onDismiss = { showBypassPicker = false }) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -698,98 +435,56 @@ fun VlessSettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    text = "Bypass Normal VPN App UIDs",
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-                    color = colors.onSurface,
+                    text = "VPN apps to leave alone",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.ink,
                 )
                 Text(
-                    text = "Select VPN clients (e.g. WireGuard, Proton, Cloudflare) to keep them isolated from root TPROXY.",
+                    text = "Traffic from the apps you tick won't go through Asterisk, so their own VPN keeps working.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
+                    color = colors.muted,
                 )
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(colors.surfaceContainerLowest)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
-                        contentDescription = null,
-                        tint = colors.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Box(modifier = Modifier.weight(1f)) {
-                        if (pickerQuery.isEmpty()) {
-                            Text(
-                                text = "Search installed VPN apps...",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.outline,
-                            )
-                        }
-                        BasicTextField(
-                            state = pickerQueryState,
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
-                            cursorBrush = SolidColor(colors.rootBlue),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
+                SearchField(state = pickerQueryState, hint = "Search apps")
 
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 180.dp, max = 340.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     items(visibleApps, key = { it.packageName }) { pkg ->
                         val checked = pkg.packageName in draftSelection
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable {
-                                    draftSelection = if (checked) {
-                                        draftSelection - pkg.packageName
-                                    } else {
-                                        draftSelection + pkg.packageName
-                                    }
-                                }
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                .toggleable(
+                                    value = checked,
+                                    role = Role.Checkbox,
+                                    onValueChange = { next ->
+                                        draftSelection = if (next) {
+                                            draftSelection + pkg.packageName
+                                        } else {
+                                            draftSelection - pkg.packageName
+                                        }
+                                    },
+                                )
+                                .padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
-                            Checkbox(
-                                checked = checked,
-                                onCheckedChange = { next ->
-                                    draftSelection = if (next) {
-                                        draftSelection + pkg.packageName
-                                    } else {
-                                        draftSelection - pkg.packageName
-                                    }
-                                },
-                                colors = CheckboxDefaults.colors(
-                                    checkedColor = colors.rootBlue,
-                                    checkmarkColor = colors.onRootBlue,
-                                    uncheckedColor = colors.outline,
-                                ),
-                            )
+                            Checkbox(checked = checked, onCheckedChange = null)
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = pkg.appLabel.ifBlank { pkg.packageName },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colors.onSurface,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = colors.ink,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
                                     text = pkg.packageName,
-                                    style = VlessMonoStyle.copy(fontSize = 11.sp),
-                                    color = colors.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.muted,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -803,19 +498,15 @@ fun VlessSettingsScreen(
                         controller.setNormalVpnBypassPackages(draftSelection.sorted())
                         showBypassPicker = false
                         scope.launch {
-                            services.tipNotifier.show("Saved ${draftSelection.size} bypassed app(s)")
+                            services.tipNotifier.show("Saved")
                         }
                     },
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.rootBlue,
-                        contentColor = colors.onRootBlue,
-                    ),
+                    shape = ControlShape,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
+                        .heightIn(min = 52.dp),
                 ) {
-                    Text("Save Bypass List", fontWeight = FontWeight.SemiBold)
+                    Text("Save", style = MaterialTheme.typography.titleMedium)
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -828,163 +519,12 @@ fun VlessSettingsScreen(
     }
 }
 
-@Composable
-private fun SettingsSectionLabel(title: String) {
-    Text(
-        text = title.uppercase(),
-        style = MaterialTheme.typography.labelMedium.copy(fontSize = 10.5.sp),
-        color = LocalVlessColors.current.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 6.dp),
-    )
+/** Keeps the password out of the system's clipboard preview. */
+private fun Context.copySecret(secret: String) {
+    val clip = ClipData.newPlainText("Local proxy password", secret)
+    clip.description.extras = PersistableBundle().apply { putBoolean(SensitiveClipExtra, true) }
+    getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
 }
 
-@Composable
-private fun SettingsInsetDivider() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 56.dp, end = 16.dp)
-            .height(0.7.dp)
-            .background(LocalVlessColors.current.hairlineDivider),
-    )
-}
-
-@Composable
-private fun IconBadge(
-    symbol: VariableSymbol,
-    tint: Color,
-) {
-    Box(
-        modifier = Modifier
-            .size(28.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(tint.copy(alpha = 0.15f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = rememberSymbolPainter(symbol),
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(15.dp),
-        )
-    }
-}
-
-@Composable
-private fun RootEngineRow(
-    symbol: VariableSymbol,
-    badgeColor: Color,
-    title: String,
-    subtitle: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val colors = LocalVlessColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        IconBadge(symbol = symbol, tint = badgeColor)
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp),
-                color = colors.onSurface,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-            )
-        }
-        if (selected) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
-                contentDescription = "Selected",
-                tint = colors.connectedEmerald,
-                modifier = Modifier.size(17.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun SettingsSwitchRow(
-    symbol: VariableSymbol,
-    badgeColor: Color,
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    val colors = LocalVlessColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        IconBadge(symbol = symbol, tint = badgeColor)
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp),
-                color = colors.onSurface,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-            )
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = colors.connectedEmerald,
-                uncheckedThumbColor = colors.onSurfaceVariant,
-                uncheckedTrackColor = colors.surfaceContainerHigh,
-                uncheckedBorderColor = Color.Transparent,
-            ),
-        )
-    }
-}
-
-@Composable
-private fun DiagnosticNavRow(
-    symbol: VariableSymbol,
-    badgeColor: Color,
-    title: String,
-    onClick: () -> Unit,
-) {
-    val colors = LocalVlessColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        IconBadge(symbol = symbol, tint = badgeColor)
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.5.sp),
-            color = colors.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
-            contentDescription = null,
-            tint = colors.outline,
-            modifier = Modifier.size(14.dp),
-        )
-    }
-}
+// ClipDescription.EXTRA_IS_SENSITIVE, which only exists as a constant from API 33.
+private const val SensitiveClipExtra = "android.content.extra.IS_SENSITIVE"

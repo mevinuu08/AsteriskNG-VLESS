@@ -3,6 +3,7 @@
 
 package engine.keepalive
 
+import app.AppState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -149,36 +150,38 @@ class KeepAliveConfigTest {
     fun effectiveKeepAliveIntervalSeconds_appliesScreenOffBackoffAndClamping() {
         assertEquals(3, effectiveKeepAliveIntervalSeconds(baseSeconds = 1, isScreenInteractive = true, screenOffBackoff = true))
         assertEquals(15, effectiveKeepAliveIntervalSeconds(baseSeconds = 15, isScreenInteractive = true, screenOffBackoff = true))
-        assertEquals(60, effectiveKeepAliveIntervalSeconds(baseSeconds = 15, isScreenInteractive = false, screenOffBackoff = true))
-        assertEquals(180, effectiveKeepAliveIntervalSeconds(baseSeconds = 60, isScreenInteractive = false, screenOffBackoff = true))
+        assertEquals(300, effectiveKeepAliveIntervalSeconds(baseSeconds = 5, isScreenInteractive = false, screenOffBackoff = true))
+        assertEquals(420, effectiveKeepAliveIntervalSeconds(baseSeconds = 420, isScreenInteractive = false, screenOffBackoff = true))
         assertEquals(30, effectiveKeepAliveIntervalSeconds(baseSeconds = 30, isScreenInteractive = false, screenOffBackoff = false))
+    }
+
+    @Test
+    fun nextKeepAliveDelaySeconds_backsOffFailuresAndResetsToInterval() {
+        val config = KeepAliveConfig(enabled = true, intervalSeconds = 15)
+        assertEquals(15, nextKeepAliveDelaySeconds(config, isScreenInteractive = true, consecutiveFailures = 0))
         assertEquals(
-            300,
-            effectiveKeepAliveIntervalSeconds(
-                baseSeconds = 5,
-                isScreenInteractive = false,
-                screenOffBackoff = true,
-                customHost = "https://oneapp.hutch.lk/",
-            ),
+            listOf(4, 8, 16, 32, 60, 60),
+            (1..6).map { nextKeepAliveDelaySeconds(config, isScreenInteractive = true, consecutiveFailures = it) },
         )
-        assertEquals(
-            5,
-            effectiveKeepAliveIntervalSeconds(
-                baseSeconds = 5,
-                isScreenInteractive = true,
-                screenOffBackoff = true,
-                customHost = "https://oneapp.hutch.lk/",
-            ),
-        )
-        assertEquals(
-            420,
-            effectiveKeepAliveIntervalSeconds(
-                baseSeconds = 420,
-                isScreenInteractive = false,
-                screenOffBackoff = true,
-                customHost = "https://oneapp.hutch.lk/",
-            ),
-        )
+        assertEquals(15, nextKeepAliveDelaySeconds(config, isScreenInteractive = false, consecutiveFailures = 1))
+        assertEquals(600, nextKeepAliveDelaySeconds(config, isScreenInteractive = false, consecutiveFailures = Int.MAX_VALUE))
+    }
+
+    @Test
+    fun hasRecentMobileTraffic_requiresSupportedCountersAndRealTraffic() {
+        assertTrue(hasRecentMobileTraffic(previousBytes = 10_000L, currentBytes = 20_000L))
+        assertFalse(hasRecentMobileTraffic(previousBytes = 10_000L, currentBytes = 14_000L))
+        assertFalse(hasRecentMobileTraffic(previousBytes = -1L, currentBytes = 20_000L))
+        assertFalse(hasRecentMobileTraffic(previousBytes = 10_000L, currentBytes = -1L))
+    }
+
+    @Test
+    fun keepAliveDefaults_matchTheLowPowerPreset() {
+        val lowPower = KeepAliveQuickPresets.first { it.id == "low_power" }
+        assertTrue(lowPower.matches(KeepAliveConfig()))
+        val appDefaults = AppState()
+        assertEquals(lowPower.pulseMode.id, appDefaults.mobileKeepAlivePulseMode)
+        assertEquals(lowPower.intervalSeconds, appDefaults.mobileKeepAliveIntervalSeconds)
     }
 
     @Test
@@ -276,7 +279,7 @@ class KeepAliveConfigTest {
         val hutch = KeepAliveQuickPresets.first { it.id == "hutch_lk" }
         assertEquals("https://oneapp.hutch.lk/", normalizeKeepAliveTargetInput(hutch.customHost))
         assertEquals(5, hutch.intervalSeconds)
-        assertEquals(KeepAlivePulseMode.Light, hutch.pulseMode)
+        assertEquals(KeepAlivePulseMode.PingOnly, hutch.pulseMode)
 
         val matching = KeepAliveConfig(
             enabled = true,
@@ -293,7 +296,7 @@ class KeepAliveConfigTest {
         assertTrue(kv.contains("mode=3"))
         assertTrue(kv.contains("custom_target=https://oneapp.hutch.lk/"))
         assertTrue(kv.contains("interval_sec=5"))
-        assertTrue(kv.contains("pulse_bytes=16384"))
+        assertTrue(kv.contains("pulse_bytes=1024"))
         assertTrue(kv.contains("cellular_only=1"))
     }
 }

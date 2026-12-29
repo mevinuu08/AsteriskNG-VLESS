@@ -4,6 +4,7 @@
 package app
 
 import android.Manifest
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -32,6 +33,7 @@ import engine.vpn.AndroidVpnPermissionRequester
 import features.boot.BootAutoConnect
 import features.qr.AndroidQrCodeScanRequester
 import features.settings.locale.localizedAppContext
+import features.subscription.SubscriptionInstallConfig
 import features.subscription.isSubscriptionInstallConfigUri
 import features.subscription.runtime.AndroidSubscriptionFetcher
 import features.subscription.toSubscriptionInstallConfigOrNull
@@ -273,6 +275,22 @@ class MainActivity : ComponentActivity() {
             }
             return
         }
+        confirmSubscriptionInstall(config)
+    }
+
+    /** Any web page can open this link, so nothing is saved or fetched before the user agrees. */
+    private fun confirmSubscriptionInstall(config: SubscriptionInstallConfig) {
+        AlertDialog.Builder(this)
+            .setTitle(appString(R.string.subscription_install_confirm_title))
+            .setMessage("${config.name}\n\n${config.url}")
+            .setNegativeButton(appString(R.string.common_cancel), null)
+            .setPositiveButton(appString(R.string.subscription_install_confirm_action)) { _, _ ->
+                installSubscription(config)
+            }
+            .show()
+    }
+
+    private fun installSubscription(config: SubscriptionInstallConfig) {
         (application as AsteriskApplication).appScope.launch {
             runCatching {
                 subscriptionInstallConfigUseCase.install(config)

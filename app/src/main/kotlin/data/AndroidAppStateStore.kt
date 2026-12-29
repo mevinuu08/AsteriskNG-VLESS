@@ -9,6 +9,7 @@ import androidx.room.RoomDatabase
 import features.resources.runtime.synchronizeResourceAssets
 import app.AppState
 import app.withCompatibleProxyAppListMode
+import engine.proxy.withLocalProxyCredentials
 import features.logs.AndroidAppLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -80,7 +81,12 @@ class AndroidAppStateStore private constructor(
                 )
             } else {
                 LoadedAppState(
-                    state = settingsState,
+                    state = if (settingsPreferences.hasSavedSettings()) {
+                        settingsState
+                    } else {
+                        // Only a new install gets a login by itself: apps may already use an existing open proxy.
+                        settingsState.withLocalProxyCredentials().also(settingsPreferences::save)
+                    },
                     loadedFromDatabase = false,
                 )
             }

@@ -3,21 +3,16 @@
 
 package features.proxy.server.editor
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -27,16 +22,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.LocalAppServices
 import app.LocalAppStateStore
-import app.LocalIsWideScreen
 import app.LocalNavigator
 import app.R
 import app.collectAppState
@@ -56,28 +48,19 @@ import features.proxy.server.usecase.proxyServerCopyText
 import features.proxy.server.usecase.withSavedProxyServer
 import features.proxy.server.validation.rememberProxyServerValidationMessageResolver
 import features.subscription.DefaultSubscriptionGroupId
+import features.vless.ui.ConfirmDialog
+import features.vless.ui.IconAction
+import features.vless.ui.LocalVlessColors
+import features.vless.ui.TextAction
+import features.vless.ui.VlessPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Copy
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import ui.clipboard.setPlainText
-import ui.components.BackNavigationIcon
-import ui.components.NavigationIcon
-import ui.components.WarningConfirmDialog
-import ui.layout.AdaptiveTopAppBar
 import ui.layout.EditorListItem
 import ui.layout.EditorListPane
-import ui.layout.PageScaffold
-import ui.layout.PageScrollBar
-import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageReadableWidth
-import ui.layout.pageScrollModifiers
 import ui.layout.rememberCodeEditorFocusState
 
 @Composable
@@ -89,11 +72,9 @@ fun ProxyServerPage(
     returnGroupId: Int? = null,
     resultKey: String,
 ) {
-    val isWideScreen = LocalIsWideScreen.current
     val stateStore = LocalAppStateStore.current
     val appState by stateStore.collectAppState()
     var activeServerId by rememberSaveable(serverId) { mutableIntStateOf(serverId) }
-    val topAppBarScrollBehavior = key(activeServerId) { MiuixScrollBehavior() }
     val navigator = LocalNavigator.current
     val tipNotifier = LocalAppServices.current.tipNotifier
     val clipboard = LocalClipboard.current
@@ -104,10 +85,6 @@ fun ProxyServerPage(
     val xdriveNotice = stringResource(R.string.proxy_server_share_xdrive_notice)
     val unsupportedMessage = stringResource(R.string.common_unsupported)
     val invalidConfigMessage = stringResource(R.string.proxy_server_config_invalid)
-    val fullValidationWarningTitle = stringResource(R.string.proxy_editor_full_validation_warning_title)
-    val fullValidationWarningSummary = stringResource(R.string.proxy_editor_full_validation_warning_summary)
-    val continueSaveMessage = stringResource(R.string.proxy_editor_continue_save)
-    val returnEditMessage = stringResource(R.string.proxy_editor_return_edit)
     val unknownGroupName = stringResource(R.string.common_unknown_group)
     val defaultGroupName = stringResource(R.string.subscription_default_group)
     val allGroupsLabel = stringResource(R.string.proxy_editor_strategy_group_all_groups)
@@ -252,75 +229,64 @@ fun ProxyServerPage(
     }
     val title = serverDraft.editorTitle()
 
-    PageScaffold(
-        topBar = {
-            AdaptiveTopAppBar(
-                title = title,
-                isWideScreen = isWideScreen,
-                scrollBehavior = topAppBarScrollBehavior,
-                navigationIcon = {
-                    BackNavigationIcon(
-                        onClick = {
-                            if (!saving) {
-                                if (editorFocus.expanded) editorFocus.exit() else navigator.pop()
-                            }
-                        },
-                    )
-                },
-                actions = {
-                    NavigationIcon(
-                        onClick = {
-                            if (saving) return@NavigationIcon
-                            syncCustomDraft()
-                            scope.launch {
-                                val basicIssues = serverDraft.validateBasic()
-                                if (basicIssues.isNotEmpty()) {
-                                    tipNotifier.show(validationMessageOf(basicIssues.first()))
-                                    return@launch
+    VlessPage(
+        padding = padding,
+        title = title,
+        onBack = {
+            if (!saving) {
+                if (editorFocus.expanded) editorFocus.exit() else navigator.pop()
+            }
+        },
+        actions = {
+            IconAction(
+                symbol = MiuixIcons.Symbol.Copy,
+                description = stringResource(R.string.proxy_editor_copy_link),
+                enabled = !saving,
+                onClick = {
+                    if (saving) return@IconAction
+                    syncCustomDraft()
+                    scope.launch {
+                        val basicIssues = serverDraft.validateBasic()
+                        if (basicIssues.isNotEmpty()) {
+                            tipNotifier.show(validationMessageOf(basicIssues.first()))
+                            return@launch
+                        }
+                        when (
+                            val result = serverDraft.proxyServerCopyText(
+                                context = context,
+                                appState = appState,
+                                serverId = activeServerId,
+                                groupId = editingEntry?.groupId ?: groupId,
+                            )
+                        ) {
+                            is ProxyServerCopyTextResult.Success -> {
+                                clipboard.setPlainText(result.text)
+                                val message = if (serverDraft.usesXdrive) {
+                                    "$copiedMessage\n$xdriveNotice"
+                                } else {
+                                    copiedMessage
                                 }
-                                when (
-                                    val result = serverDraft.proxyServerCopyText(
-                                        context = context,
-                                        appState = appState,
-                                        serverId = activeServerId,
-                                        groupId = editingEntry?.groupId ?: groupId,
-                                    )
-                                ) {
-                                    is ProxyServerCopyTextResult.Success -> {
-                                        clipboard.setPlainText(result.text)
-                                        val message = if (serverDraft.usesXdrive) {
-                                            "$copiedMessage\n$xdriveNotice"
-                                        } else {
-                                            copiedMessage
-                                        }
-                                        tipNotifier.show(message)
-                                    }
-
-                                    ProxyServerCopyTextResult.Unsupported -> {
-                                        tipNotifier.show(unsupportedMessage)
-                                    }
-
-                                    ProxyServerCopyTextResult.InvalidConfig -> {
-                                        tipNotifier.show(invalidConfigMessage)
-                                    }
-                                }
+                                tipNotifier.show(message)
                             }
-                        },
-                        symbol = MiuixIcons.Symbol.Copy,
-                    )
-                    NavigationIcon(
-                        onClick = { validateAndSave() },
-                        symbol = MiuixIcons.Symbol.Ok,
-                    )
+
+                            ProxyServerCopyTextResult.Unsupported -> {
+                                tipNotifier.show(unsupportedMessage)
+                            }
+
+                            ProxyServerCopyTextResult.InvalidConfig -> {
+                                tipNotifier.show(invalidConfigMessage)
+                            }
+                        }
+                    }
                 },
             )
+            TextAction(
+                label = stringResource(R.string.common_save),
+                enabled = !saving,
+                onClick = { validateAndSave() },
+            )
         },
-    ) { innerPadding ->
-        val contentPadding = pageContentPaddingWithCutout(
-            innerPadding = innerPadding,
-            outerPadding = padding,
-            isWideScreen = isWideScreen,
-        )
+    ) { contentPadding ->
         val editorGroup = groupId ?: editingEntry?.groupId
         val entries = remember(appState.proxyServers, editorGroup) {
             appState.proxyServers.filter { editorGroup == null || it.groupId == editorGroup }
@@ -358,77 +324,45 @@ fun ProxyServerPage(
                     Box(Modifier.pageReadableWidth(maxWidth = 800.dp)) {
                         LazyColumn(
                             state = lazyListState,
-                            modifier = Modifier.pageScrollModifiers(
-                                topAppBarScrollBehavior,
-                            ),
+                            modifier = Modifier.fillMaxSize(),
                             contentPadding = contentPadding,
                         ) {
                             proxyServerEditorContent(serverDraft, editorOptions)
                         }
-                        PageScrollBar(lazyListState, contentPadding, topAppBarScrollBehavior)
                     }
                 }
             }
         }
-    }
 
-    OverlayDialog(
-        show = pendingSwitchId != null,
-        title = stringResource(R.string.editor_switch_unsaved_title),
-        onDismissRequest = { if (!saving) pendingSwitchId = null },
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.editor_switch_unsaved_message),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            if (editingEntry != null) {
-                TextButton(
-                    text = stringResource(R.string.editor_switch_save),
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !saving,
-                    onClick = { pendingSwitchId?.let(::validateAndSave) },
-                )
-            }
-            TextButton(
-                text = stringResource(R.string.editor_switch_discard),
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !saving,
-                onClick = {
+        if (pendingSwitchId != null) {
+            UnsavedChangesDialog(
+                saving = saving,
+                onSave = if (editingEntry != null) ({ validateAndSave(pendingSwitchId) }) else null,
+                onDiscard = {
                     pendingSwitchId?.let { targetId ->
                         pendingSwitchId = null
                         switchTo(targetId)
                     }
                 },
+                onDismiss = { pendingSwitchId = null },
             )
-            TextButton(
-                text = stringResource(R.string.editor_switch_cancel),
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !saving,
-                onClick = { pendingSwitchId = null },
+        }
+
+        pendingValidation?.let { validation ->
+            ConfirmDialog(
+                title = stringResource(R.string.proxy_editor_full_validation_warning_title),
+                message = stringResource(R.string.proxy_editor_full_validation_warning_summary),
+                details = validation.issues.map(validationMessageOf).distinct(),
+                dismissLabel = stringResource(R.string.proxy_editor_return_edit),
+                confirmLabel = stringResource(R.string.proxy_editor_continue_save),
+                onDismiss = { pendingValidation = null },
+                onConfirm = {
+                    pendingValidation = null
+                    saveProxyServer(validation.switchTargetId)
+                },
             )
         }
     }
-
-    ProxyServerFullValidationWarningDialog(
-        show = pendingValidation != null,
-        title = fullValidationWarningTitle,
-        summary = fullValidationWarningSummary,
-        issueMessages = pendingValidation?.issues.orEmpty().map(validationMessageOf),
-        returnEditText = returnEditMessage,
-        continueSaveText = continueSaveMessage,
-        onDismissRequest = { pendingValidation = null },
-        onContinueSave = {
-            pendingValidation?.let { validation ->
-                pendingValidation = null
-                saveProxyServer(validation.switchTargetId)
-            }
-        },
-    )
 }
 
 private data class PendingProxyValidation(
@@ -437,49 +371,32 @@ private data class PendingProxyValidation(
 )
 
 @Composable
-private fun ProxyServerFullValidationWarningDialog(
-    show: Boolean,
-    title: String,
-    summary: String,
-    issueMessages: List<String>,
-    returnEditText: String,
-    continueSaveText: String,
-    onDismissRequest: () -> Unit,
-    onContinueSave: () -> Unit,
+private fun UnsavedChangesDialog(
+    saving: Boolean,
+    onSave: (() -> Unit)?,
+    onDiscard: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    val warningColor = MiuixTheme.colorScheme.error
-    WarningConfirmDialog(
-        show = show,
-        title = title,
-        summary = summary,
-        dismissText = returnEditText,
-        confirmText = continueSaveText,
-        onDismissRequest = onDismissRequest,
-        onConfirm = onContinueSave,
-    ) {
-        issueMessages.distinct().forEachIndexed { index, message ->
-            if (index > 0) {
-                Spacer(Modifier.height(10.dp))
+    val colors = LocalVlessColors.current
+    AlertDialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        containerColor = colors.sheet,
+        title = { Text(stringResource(R.string.editor_switch_unsaved_title), style = MaterialTheme.typography.titleMedium) },
+        text = { Text(stringResource(R.string.editor_switch_unsaved_message), style = MaterialTheme.typography.bodyMedium) },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !saving) {
+                Text(stringResource(R.string.editor_switch_cancel), color = colors.muted)
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .padding(top = 7.dp)
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(warningColor),
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = message,
-                    modifier = Modifier.weight(1f),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onBackground,
-                )
+            TextButton(onClick = onDiscard, enabled = !saving) {
+                Text(stringResource(R.string.editor_switch_discard))
             }
-        }
-    }
+        },
+        confirmButton = {
+            if (onSave != null) {
+                TextButton(onClick = onSave, enabled = !saving) {
+                    Text(stringResource(R.string.editor_switch_save))
+                }
+            }
+        },
+    )
 }

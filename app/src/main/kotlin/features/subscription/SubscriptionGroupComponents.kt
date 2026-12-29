@@ -3,25 +3,25 @@
 
 package features.subscription
 
-import androidx.compose.ui.platform.LocalContext
-import data.AppSettingsPreferences
-import androidx.compose.runtime.getValue
-import app.AppState
-import app.SubscriptionGroupState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -29,65 +29,59 @@ import androidx.compose.foundation.text.input.byValue
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.input.then
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import app.R
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Copy
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import ui.components.DeferredDropdownPreference
-import ui.layout.PopupLayer
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import androidx.core.net.toUri
+import app.AppState
+import app.R
+import app.SubscriptionGroupState
+import data.AppSettingsPreferences
 import features.proxy.server.display.displayName
 import features.proxy.server.display.displayNameById
 import features.proxy.server.display.displayNameWithGroup
-import ui.components.AnimatedFieldMessage
+import features.vless.ui.ActionPadding
+import features.vless.ui.ConfirmDialog
+import features.vless.ui.ControlShape
+import features.vless.ui.FormField
+import features.vless.ui.ListRow
+import features.vless.ui.LocalVlessColors
+import features.vless.ui.OptionsSheet
+import features.vless.ui.PickerOption
+import features.vless.ui.PickerRow
+import features.vless.ui.PlainSwitch
+import features.vless.ui.ScreenEdge
+import features.vless.ui.TextAction
+import features.vless.ui.ToggleRow
 import ui.components.AnimatedFoldDialog
-import ui.components.AsteriskNoWrapTextField
-import ui.components.IconDropdownMenu
-import ui.components.IconDropdownMenuEntry
-import ui.components.WarningConfirmDialog
-import ui.components.animateDraggedCardLift
-import ui.components.draggedCardLift
 import ui.layout.EditorEntryTransition
 import ui.layout.InlineEditorPane
 import ui.layout.LocalAdaptiveWindow
@@ -161,9 +155,9 @@ internal fun SubscriptionGroupEditorDialog(
         stringResource(R.string.subscription_user_agent_custom_summary)
     }
     val userAgentItems = SubscriptionUserAgentSelections.map { selection ->
-        DropdownItem(
-            text = stringResource(selection.labelResId()),
-            summary = selection.userAgentOrNull() ?: customSummary,
+        PickerOption(
+            title = stringResource(selection.labelResId()),
+            detail = selection.userAgentOrNull() ?: customSummary,
         )
     }
     val selectedUserAgentIndex = SubscriptionUserAgentSelections
@@ -260,29 +254,29 @@ internal fun SubscriptionGroupEditorDialog(
                         .verticalScroll(scrollState)
                         .padding(bottom = 16.dp),
                 ) {
-                    TextField(
+                    val fieldModifier = Modifier
+                        .padding(horizontal = ScreenEdge)
+                        .padding(bottom = 14.dp)
+                    FormField(
                         state = rememberTextFieldState(initialText = name),
                         inputTransformation = InputTransformation {
                             name = asCharSequence().toString()
                         },
-                        // miuix TextField has no placeholder slot; show the hint as the label while empty.
                         label = if (name.isBlank() && !builtIn) {
                             stringResource(R.string.subscription_group_name_placeholder)
                         } else {
                             stringResource(R.string.subscription_group_name)
                         },
-                        lineLimits = TextFieldLineLimits.SingleLine,
                         enabled = !builtIn,
-                        modifier = Modifier.padding(bottom = 12.dp).keepSubscriptionFieldVisible(viewportHeight),
+                        modifier = fieldModifier.keepSubscriptionFieldVisible(viewportHeight),
                     )
-                    TextField(
+                    FormField(
                         state = rememberTextFieldState(initialText = url),
                         inputTransformation = InputTransformation {
                             url = asCharSequence().toString()
                         },
                         label = stringResource(R.string.subscription_url),
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        modifier = Modifier.padding(bottom = 12.dp).keepSubscriptionFieldVisible(viewportHeight),
+                        modifier = fieldModifier.keepSubscriptionFieldVisible(viewportHeight),
                     )
                     AnimatedVisibility(
                         visible = hasSubscription,
@@ -290,81 +284,21 @@ internal fun SubscriptionGroupEditorDialog(
                         exit = shrinkVertically() + fadeOut(),
                     ) {
                         Column {
-                            TextField(
-                                state = rememberTextFieldState(initialText = aliasFilter),
-                                inputTransformation = InputTransformation {
-                                    aliasFilter = asCharSequence().toString()
-                                },
-                                label = stringResource(R.string.subscription_alias_filter),
-                                lineLimits = TextFieldLineLimits.SingleLine,
-                                modifier = Modifier.padding(bottom = 4.dp)
-                                    .keepSubscriptionFieldVisible(viewportHeight),
-                            )
-                            AnimatedFieldMessage(
-                                stringResource(R.string.common_error_invalid_regex).takeUnless { validAliasFilter },
-                            ) {
-                                Text(
-                                    text = it,
-                                    color = MiuixTheme.colorScheme.error,
-                                    fontSize = 13.sp,
-                                    modifier = Modifier.padding(start = 12.dp, bottom = 4.dp),
-                                )
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            TextField(
-                                state = rememberTextFieldState(initialText = ageSecretKey),
-                                inputTransformation = InputTransformation {
-                                    ageSecretKey = asCharSequence().toString()
-                                },
-                                label = stringResource(R.string.subscription_age_secret_key),
-                                lineLimits = TextFieldLineLimits.SingleLine,
-                                modifier = Modifier.padding(bottom = 12.dp).keepSubscriptionFieldVisible(viewportHeight),
-                            )
-                            AsteriskNoWrapTextField(
-                                state = rememberTextFieldState(initialText = requestHeadersInput),
-                                inputTransformation = InputTransformation {
-                                    requestHeadersInput = asCharSequence().toString()
-                                },
-                                label = stringResource(R.string.subscription_request_headers),
-                                maxLines = 5,
-                                modifier = Modifier.padding(bottom = 12.dp).keepSubscriptionFieldVisible(viewportHeight),
-                            )
-                            AnimatedFieldMessage(
-                                stringResource(R.string.subscription_request_headers_invalid).takeIf { requestHeaders == null },
-                            ) {
-                                Text(
-                                    text = it,
-                                    color = MiuixTheme.colorScheme.error,
-                                    modifier = Modifier.padding(bottom = 12.dp),
-                                )
-                            }
-                            DeferredDropdownPreference(
-                                title = stringResource(R.string.subscription_user_agent),
-                                summary = resolvedUserAgent,
-                                items = userAgentItems,
-                                selectedIndex = selectedUserAgentIndex,
-                                onSelectedIndexChange = { index ->
-                                    val selection = SubscriptionUserAgentSelections[index]
-                                    if (selection == SubscriptionUserAgentSelection.Custom) {
-                                        customUserAgentDraftState.setTextAndPlaceCursorAtEnd(
-                                            customUserAgent.ifBlank { resolvedUserAgent },
-                                        )
-                                        showCustomUserAgentDialog = true
-                                    } else {
-                                        userAgentSelection = selection
+                            FormField(
+                                state = rememberTextFieldState(initialText = interval),
+                                inputTransformation = InputTransformation
+                                    .byValue { _, proposed ->
+                                        sanitizeSubscriptionIntervalInput(proposed.toString())
                                     }
-                                },
+                                    .then { interval = asCharSequence().toString() },
+                                label = stringResource(R.string.subscription_auto_update_interval),
+                                modifier = fieldModifier.keepSubscriptionFieldVisible(viewportHeight),
                             )
-                            CustomUserAgentDialog(
-                                show = showCustomUserAgentDialog,
-                                state = customUserAgentDraftState,
-                                onDismissRequest = { showCustomUserAgentDialog = false },
-                                onSave = {
-                                    customUserAgent = customUserAgentDraftState.text.toString().trim()
-                                        .ifBlank { DefaultSubscriptionUserAgent }
-                                    userAgentSelection = SubscriptionUserAgentSelection.Custom
-                                    showCustomUserAgentDialog = false
-                                },
+                            ToggleRow(
+                                title = stringResource(R.string.subscription_update_via_proxy),
+                                detail = stringResource(R.string.subscription_update_via_proxy_summary),
+                                checked = updateViaProxy,
+                                onCheckedChange = { updateViaProxy = it },
                             )
                         }
                     }
@@ -386,53 +320,102 @@ internal fun SubscriptionGroupEditorDialog(
                         exit = shrinkVertically() + fadeOut(),
                     ) {
                         Column {
-                            SwitchPreference(
-                                title = stringResource(R.string.subscription_update_via_proxy),
-                                summary = stringResource(R.string.subscription_update_via_proxy_summary),
-                                checked = updateViaProxy,
-                                onCheckedChange = { updateViaProxy = it },
-                                modifier = Modifier.padding(bottom = 12.dp),
-                            )
-                            TextField(
-                                state = rememberTextFieldState(initialText = interval),
-                                inputTransformation = InputTransformation
-                                    .byValue { _, proposed ->
-                                        sanitizeSubscriptionIntervalInput(proposed.toString())
+                            PickerRow(
+                                title = stringResource(R.string.subscription_user_agent),
+                                options = userAgentItems,
+                                selectedIndex = selectedUserAgentIndex,
+                                onSelect = { index ->
+                                    val selection = SubscriptionUserAgentSelections[index]
+                                    if (selection == SubscriptionUserAgentSelection.Custom) {
+                                        customUserAgentDraftState.setTextAndPlaceCursorAtEnd(
+                                            customUserAgent.ifBlank { resolvedUserAgent },
+                                        )
+                                        showCustomUserAgentDialog = true
+                                    } else {
+                                        userAgentSelection = selection
                                     }
-                                    .then { interval = asCharSequence().toString() },
-                                label = stringResource(R.string.subscription_auto_update_interval),
-                                lineLimits = TextFieldLineLimits.SingleLine,
-                                modifier = Modifier.keepSubscriptionFieldVisible(viewportHeight),
+                                },
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                            FormField(
+                                state = rememberTextFieldState(initialText = aliasFilter),
+                                inputTransformation = InputTransformation {
+                                    aliasFilter = asCharSequence().toString()
+                                },
+                                label = stringResource(R.string.subscription_alias_filter),
+                                error = stringResource(R.string.common_error_invalid_regex).takeUnless { validAliasFilter },
+                                modifier = fieldModifier.keepSubscriptionFieldVisible(viewportHeight),
+                            )
+                            FormField(
+                                state = rememberTextFieldState(initialText = ageSecretKey),
+                                inputTransformation = InputTransformation {
+                                    ageSecretKey = asCharSequence().toString()
+                                },
+                                label = stringResource(R.string.subscription_age_secret_key),
+                                modifier = fieldModifier.keepSubscriptionFieldVisible(viewportHeight),
+                            )
+                            FormField(
+                                state = rememberTextFieldState(initialText = requestHeadersInput),
+                                inputTransformation = InputTransformation {
+                                    requestHeadersInput = asCharSequence().toString()
+                                },
+                                label = stringResource(R.string.subscription_request_headers),
+                                error = stringResource(R.string.subscription_request_headers_invalid)
+                                    .takeIf { requestHeaders == null },
+                                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
+                                modifier = fieldModifier.keepSubscriptionFieldVisible(viewportHeight),
                             )
                         }
                     }
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = ScreenEdge - ActionPadding, end = ScreenEdge)
+                        .padding(vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TextButton(
-                        text = stringResource(R.string.common_cancel),
+                    TextAction(
+                        label = stringResource(R.string.common_cancel),
                         onClick = onDismissRequest,
-                        modifier = Modifier.weight(1f),
+                        color = LocalVlessColors.current.muted,
                     )
-                    Spacer(Modifier.width(20.dp))
-                    TextButton(
-                        text = stringResource(R.string.common_save),
+                    Button(
                         onClick = { saveGroup() },
                         enabled = isValidSubscriptionIntervalInput(interval) &&
                             (!hasSubscription || (validAliasFilter && requestHeaders != null)),
-                        modifier = Modifier.weight(1f),
-                    )
+                        shape = ControlShape,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.common_save), style = MaterialTheme.typography.titleMedium)
+                    }
                 }
             }
         }
     }
-    HttpSubscriptionWarningDialog(
-        show = showHttpSubscriptionWarning,
-        onDismissRequest = { showHttpSubscriptionWarning = false },
-        onConfirm = { saveGroup(allowPlainHttp = true) },
-    )
+    if (showCustomUserAgentDialog && show) {
+        CustomUserAgentDialog(
+            state = customUserAgentDraftState,
+            onDismissRequest = { showCustomUserAgentDialog = false },
+            onSave = {
+                customUserAgent = customUserAgentDraftState.text.toString().trim()
+                    .ifBlank { DefaultSubscriptionUserAgent }
+                userAgentSelection = SubscriptionUserAgentSelection.Custom
+                showCustomUserAgentDialog = false
+            },
+        )
+    }
+    if (showHttpSubscriptionWarning && show) {
+        ConfirmDialog(
+            title = stringResource(R.string.subscription_http_warning_title),
+            message = stringResource(R.string.subscription_http_warning_message),
+            dismissLabel = stringResource(R.string.common_cancel),
+            confirmLabel = stringResource(R.string.subscription_http_warning_confirm),
+            onDismiss = { showHttpSubscriptionWarning = false },
+            onConfirm = { saveGroup(allowPlainHttp = true) },
+        )
+    }
 }
 
 @Composable
@@ -446,13 +429,13 @@ private fun SubscriptionGroupProxyPicker(
     val ids = listOf(null) + choices.keys + listOfNotNull(selected.takeIf { unavailable })
     val notSpecified = stringResource(R.string.subscription_group_proxy_not_specified)
     val unavailableLabel = stringResource(R.string.common_unavailable)
-    DeferredDropdownPreference(
+    PickerRow(
         title = title,
-        items = ids.map { id ->
-            DropdownItem(text = if (id == null) notSpecified else choices[id] ?: unavailableLabel)
+        options = ids.map { id ->
+            PickerOption(title = if (id == null) notSpecified else choices[id] ?: unavailableLabel)
         },
         selectedIndex = ids.indexOf(selected),
-        onSelectedIndexChange = { index -> onSelect(ids[index]) },
+        onSelect = { index -> onSelect(ids[index]) },
     )
 }
 
@@ -489,14 +472,8 @@ private fun SubscriptionEditorContainer(
                 content = content,
             )
         }
-    } else {
-        OverlayDialog(
-            show = show,
-            title = title,
-            onDismissRequest = onDismissRequest,
-        ) {
-            PopupLayer(content = content)
-        }
+    } else if (show) {
+        OptionsSheet(title = title, onDismiss = onDismissRequest) { content() }
     }
 }
 
@@ -519,82 +496,34 @@ private fun SubscriptionEditorCard(
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
-    Card(
-        modifier = modifier,
-        insideMargin = PaddingValues(20.dp),
-        colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.background,
-            contentColor = MiuixTheme.colorScheme.onBackground,
-        ),
-    ) {
-        Text(
-            text = title,
-            style = MiuixTheme.textStyles.title4,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(bottom = 16.dp),
-        )
-        content()
+    val colors = LocalVlessColors.current
+    Surface(modifier = modifier, shape = ControlShape, color = colors.panel, contentColor = colors.ink) {
+        Column(modifier = Modifier.padding(top = 16.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(start = ScreenEdge, end = ScreenEdge, bottom = 12.dp),
+            )
+            content()
+        }
     }
 }
 
 @Composable
-private fun HttpSubscriptionWarningDialog(
-    show: Boolean,
-    onDismissRequest: () -> Unit,
-    onConfirm: () -> Unit,
-) {
-    WarningConfirmDialog(
-        show = show,
-        title = stringResource(R.string.subscription_http_warning_title),
-        summary = stringResource(R.string.subscription_http_warning_message),
-        dismissText = stringResource(R.string.common_cancel),
-        confirmText = stringResource(R.string.subscription_http_warning_confirm),
-        onDismissRequest = onDismissRequest,
-        onConfirm = onConfirm,
-    )
-}
-
-@Composable
 private fun CustomUserAgentDialog(
-    show: Boolean,
     state: TextFieldState,
     onDismissRequest: () -> Unit,
     onSave: () -> Unit,
 ) {
-    SubscriptionEditorContainer(
-        show = show,
-        title = stringResource(R.string.subscription_custom_user_agent),
+    val colors = LocalVlessColors.current
+    AlertDialog(
         onDismissRequest = onDismissRequest,
-        content = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                TextField(
-                    state = state,
-                    label = stringResource(R.string.subscription_custom_user_agent),
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    TextButton(
-                        text = stringResource(R.string.common_cancel),
-                        onClick = onDismissRequest,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(Modifier.width(20.dp))
-                    TextButton(
-                        text = stringResource(R.string.common_save),
-                        onClick = onSave,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+        containerColor = colors.sheet,
+        text = { FormField(state = state, label = stringResource(R.string.subscription_custom_user_agent)) },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) { Text(stringResource(R.string.common_cancel), color = colors.muted) }
         },
+        confirmButton = { TextButton(onClick = onSave) { Text(stringResource(R.string.common_save)) } },
     )
 }
 
@@ -604,14 +533,14 @@ private fun SubscriptionUserAgentSelection.labelResId(): Int = when (this) {
     SubscriptionUserAgentSelection.Custom -> R.string.subscription_user_agent_custom
 }
 
+/** Tapping the row shows its actions. With the editor alongside, they always show and a tap opens the group. */
 @Composable
-internal fun SubscriptionGroupCard(
+internal fun SubscriptionGroupRow(
     group: SubscriptionGroupState,
     isDragging: Boolean,
     onToggle: (Boolean) -> Unit,
     onUpdate: (() -> Unit)?,
-    shareActions: List<SubscriptionGroupShareAction>,
-    onShareAction: (SubscriptionGroupShareAction) -> Unit,
+    onShare: (() -> Unit)?,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
@@ -621,137 +550,100 @@ internal fun SubscriptionGroupCard(
     deleteEnabled: Boolean = true,
     quickSelection: Boolean = false,
 ) {
-    val defaultGroupName = stringResource(R.string.subscription_default_group)
-    val dragLift = animateDraggedCardLift(isDragging, label = "subscriptionGroupDrag")
+    val colors = LocalVlessColors.current
+    val name = group.displayName(stringResource(R.string.subscription_default_group))
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val background = when {
+        isDragging -> colors.panel
+        editing -> colors.accentWash
+        else -> colors.background
+    }
 
-    Card(
+    Column(
         modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 12.dp)
-            .draggedCardLift(dragLift)
-            .then(dragModifier)
-            .then(
-                if (quickSelection) {
-                    Modifier.selectable(
-                        selected = editing,
-                        enabled = editEnabled,
-                        role = Role.Button,
-                        onClick = onEdit,
-                    )
-                } else Modifier,
-            ),
-        insideMargin = PaddingValues(16.dp),
+            .zIndex(if (isDragging) 1f else 0f)
+            .background(background)
+            .then(dragModifier),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = group.displayName(defaultGroupName),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (editing) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = group.url.ifBlank {
-                        stringResource(R.string.subscription_manual_group)
-                    },
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (group.url.isNotBlank()) {
-                    if (group.updateInterval.isNotBlank()) {
-                        Text(
-                            text = stringResource(R.string.subscription_update_interval)
-                                .formatTemplate("interval" to group.updateInterval),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.subscription_user_agent_value)
-                            .formatTemplate("userAgent" to group.userAgent),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+        ListRow(
+            title = name,
+            detail = group.listDetail(name),
+            onClick = {
+                if (!quickSelection) {
+                    expanded = !expanded
+                } else if (editEnabled) {
+                    onEdit()
+                }
+            },
+            modifier = if (quickSelection) {
+                Modifier.semantics { selected = editing }
+            } else {
+                Modifier.semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
+            },
+            trailing = if (group.builtIn) {
+                null
+            } else {
+                {
+                    PlainSwitch(
+                        checked = group.enabled,
+                        onCheckedChange = onToggle,
+                        modifier = Modifier
+                            .padding(end = ActionPadding)
+                            .semantics { contentDescription = name },
                     )
                 }
-            }
-            Switch(
-                checked = group.enabled,
-                enabled = !group.builtIn,
-                onCheckedChange = onToggle,
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (onUpdate != null) {
-                IconButton(onClick = onUpdate) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
-                        contentDescription = stringResource(R.string.subscription_update_group),
-                        tint = MiuixTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-            if (shareActions.isNotEmpty()) {
-                IconDropdownMenu(
-                    symbol = MiuixIcons.Symbol.Copy,
-                    contentDescription = stringResource(R.string.subscription_share_group),
-                    entries = subscriptionGroupShareMenuEntries(shareActions),
-                    onAction = onShareAction,
-                )
-            }
-            IconButton(onClick = onEdit, enabled = editEnabled) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Edit),
-                    contentDescription = stringResource(R.string.subscription_edit_group),
-                    tint = if (editEnabled) MiuixTheme.colorScheme.onSurface
-                    else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
-                )
-            }
-            IconButton(
-                onClick = onDelete,
-                enabled = !group.builtIn && deleteEnabled,
+            },
+        )
+        if (expanded || quickSelection) {
+            FlowRow(
+                modifier = Modifier.padding(horizontal = ScreenEdge - ActionPadding),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
-                    contentDescription = stringResource(R.string.subscription_delete_group),
-                    tint = if (group.builtIn || !deleteEnabled) {
-                        MiuixTheme.colorScheme.disabledOnSecondaryVariant
-                    } else {
-                        MiuixTheme.colorScheme.onSurface
-                    },
-                )
+                if (onUpdate != null) TextAction(label = stringResource(R.string.common_update), onClick = onUpdate)
+                TextAction(label = stringResource(R.string.common_edit), onClick = onEdit, enabled = editEnabled)
+                if (onShare != null) TextAction(label = stringResource(R.string.common_share), onClick = onShare)
+                if (!group.builtIn) {
+                    TextAction(
+                        label = stringResource(R.string.common_delete),
+                        onClick = onDelete,
+                        enabled = deleteEnabled,
+                        color = colors.danger,
+                    )
+                }
             }
         }
     }
 }
 
+/** The site only: the rest of a subscription link is usually a private token. */
 @Composable
-private fun subscriptionGroupShareMenuEntries(
+private fun SubscriptionGroupState.listDetail(name: String): String {
+    if (url.isBlank()) return stringResource(R.string.subscription_manual_group)
+    // A group without a name of its own is already titled with its site.
+    val site = (url.toUri().host ?: url).takeIf { it != name }
+    val interval = updateInterval.takeIf(String::isNotBlank)?.let {
+        stringResource(R.string.subscription_update_interval).formatTemplate("interval" to it)
+    }
+    return listOfNotNull(site, interval).joinToString("\n")
+}
+
+@Composable
+internal fun SubscriptionGroupShareSheet(
     actions: List<SubscriptionGroupShareAction>,
-): List<IconDropdownMenuEntry<SubscriptionGroupShareAction>> {
-    return actions.map { action ->
-        IconDropdownMenuEntry(
-            title = when (action) {
-                SubscriptionGroupShareAction.SubscriptionQrCode -> stringResource(R.string.subscription_share_qr_code)
-                SubscriptionGroupShareAction.SubscriptionUrl -> stringResource(R.string.subscription_share_url)
-                SubscriptionGroupShareAction.ServerUrls -> stringResource(R.string.proxy_server_list_copy_all_urls)
-                SubscriptionGroupShareAction.ServerUrlsFile -> stringResource(R.string.subscription_share_export_file)
-            },
-            action = action,
-        )
+    onDismiss: () -> Unit,
+    onAction: (SubscriptionGroupShareAction) -> Unit,
+) {
+    OptionsSheet(title = stringResource(R.string.common_share), onDismiss = onDismiss) {
+        actions.forEach { action ->
+            ListRow(
+                title = when (action) {
+                    SubscriptionGroupShareAction.SubscriptionQrCode -> stringResource(R.string.subscription_share_qr_code)
+                    SubscriptionGroupShareAction.SubscriptionUrl -> stringResource(R.string.subscription_share_url)
+                    SubscriptionGroupShareAction.ServerUrls -> stringResource(R.string.proxy_server_list_copy_all_urls)
+                    SubscriptionGroupShareAction.ServerUrlsFile -> stringResource(R.string.subscription_share_export_file)
+                },
+                onClick = { onAction(action) },
+            )
+        }
     }
 }

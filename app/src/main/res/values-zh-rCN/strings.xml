@@ -144,6 +144,7 @@
     <string name="proxy_editor_chain_members">代理链成员</string>
     <string name="proxy_editor_chain_proxy_title">链式代理</string>
     <string name="proxy_editor_continue_save">继续保存</string>
+    <string name="proxy_editor_copy_link">复制链接</string>
     <string name="proxy_editor_custom_format_json">格式化 JSON</string>
     <string name="proxy_editor_custom_json">Xray JSON 配置</string>
     <string name="proxy_editor_custom_json_invalid">JSON 配置无效</string>
@@ -180,7 +181,6 @@
     <string name="proxy_editor_password_optional">密码（可选）</string>
     <string name="proxy_editor_port">服务器端口</string>
     <string name="proxy_editor_preshared_key_optional">PreSharedKey（可选）</string>
-    <string name="proxy_editor_properties">配置项</string>
     <string name="proxy_editor_reality_settings">传输层加密配置（realitySettings）</string>
     <string name="proxy_editor_remarks">别名</string>
     <string name="proxy_editor_remote_dns_optional">远程 DNS（可选，IPv4/IPv6 用逗号分隔，默认 Cloudflare）</string>
@@ -279,9 +279,6 @@
     <string name="subscription_default_group">默认</string>
     <string name="subscription_delete_group">删除订阅分组</string>
     <string name="subscription_edit">编辑订阅</string>
-    <string name="subscription_edit_group">编辑订阅分组</string>
-    <string name="subscription_group_list">分组列表</string>
-    <string name="subscription_group_list_count">{count} 个分组</string>
     <string name="subscription_group_list_title">订阅分组</string>
     <string name="subscription_group_name">分组名称</string>
     <string name="subscription_group_name_duplicate">{name}({ordinal})</string>
@@ -297,17 +294,17 @@
     <string name="subscription_request_headers_invalid">请输入 JSON 对象，使用有效且不重复的请求头名称和字符串值。</string>
     <string name="subscription_install_config_failed">导入订阅失败</string>
     <string name="subscription_install_config_invalid">无效的订阅链接</string>
+    <string name="subscription_install_confirm_action">导入</string>
+    <string name="subscription_install_confirm_title">导入此订阅？</string>
     <string name="subscription_install_existing_url">订阅地址已存在于“{name}”，正在更新该分组</string>
     <string name="subscription_invalid_url">无效的订阅 URL</string>
-    <string name="subscription_manual_group">手动节点分组</string>
+    <string name="subscription_manual_group">你自己添加的服务器</string>
     <string name="subscription_share_export_failed">分组导出失败</string>
     <string name="subscription_share_export_file">导出链接到文件</string>
     <string name="subscription_share_exported">分组已导出</string>
-    <string name="subscription_share_group">分享订阅分组</string>
     <string name="subscription_share_qr_code">订阅二维码</string>
     <string name="subscription_share_url">复制订阅链接</string>
     <string name="subscription_unnamed_group">未命名分组</string>
-    <string name="subscription_update_group">更新订阅分组</string>
     <string name="subscription_update_interval">每 {interval} 小时更新</string>
     <string name="subscription_update_via_proxy">通过代理更新</string>
     <string name="subscription_update_via_proxy_summary">通过本地代理请求订阅地址</string>
@@ -318,7 +315,6 @@
     <string name="subscription_user_agent_custom">自定义</string>
     <string name="subscription_user_agent_custom_summary">输入自定义值</string>
     <string name="subscription_user_agent_v2rayng">v2rayNG</string>
-    <string name="subscription_user_agent_value">User-Agent：{userAgent}</string>
 
     <!-- DNS -->
     <string name="settings_direct_dns">直连 DNS</string>
@@ -491,6 +487,8 @@
     <string name="settings_proxy_ports_conflict">代理端口不能重复。</string>
     <string name="settings_root_socks5_port">内部 SOCKS5 端口</string>
     <string name="settings_local_proxy">本地代理设置</string>
+    <string name="settings_local_proxy_all_interfaces_credentials_required">监听全部网络接口时必须设置用户名和密码</string>
+    <string name="settings_local_proxy_credentials_incomplete">请同时填写用户名和密码，或全部留空</string>
     <string name="settings_local_proxy_dynamic_port">动态本地代理端口</string>
     <string name="settings_local_proxy_dynamic_port_summary">启动服务时自动选择可用端口</string>
     <string name="settings_local_proxy_listen_all_interfaces">监听全部网络接口</string>
@@ -691,7 +689,6 @@
     <string name="settings_resource_file_update_queued">等待更新</string>
     <string name="settings_resource_file_updated">{name} 已更新</string>
     <string name="settings_resource_file_updating">正在更新资源文件</string>
-    <string name="settings_resource_files_add_custom">添加自定义资源文件</string>
     <string name="settings_resource_files_auto_update_hours">每 %1$s 小时</string>
     <string name="settings_resource_files_auto_update_interval">更新周期（小时）</string>
     <string name="settings_resource_files_auto_update_interval_title">更新周期</string>
@@ -808,14 +805,14 @@
     <string name="core_logs_title">核心日志</string>
     <string name="error_log_export_launcher_missing">日志导出请求器未注册</string>
     <string name="logcat_logs_title">Logcat</string>
+    <string name="logs_clear">清空</string>
     <string name="logs_count">{count} 条</string>
-    <string name="logs_export">导出日志</string>
+    <string name="logs_empty">暂无日志</string>
+    <string name="logs_export">保存到文件</string>
     <string name="logs_export_failed">日志导出失败</string>
     <string name="logs_exported">日志已导出</string>
-    <string name="logs_output">日志输出</string>
-    <string name="logs_pause">暂停日志更新</string>
-    <string name="logs_refreshing">正在刷新…</string>
-    <string name="logs_resume">恢复日志更新</string>
+    <string name="logs_pause">暂停</string>
+    <string name="logs_resume">继续</string>
     <string name="settings_access_logs">访问日志</string>
     <string name="settings_log_level">日志等级</string>
     <string name="settings_logcat">Logcat</string>
@@ -824,7 +821,6 @@
 
     <!-- About and licenses -->
     <string name="about_join_telegram">加入我们的 Telegram 频道</string>
-    <string name="about_other">其他</string>
     <string name="about_runtime">运行环境</string>
     <string name="about_title">关于</string>
     <string name="about_view_source">在 GitHub 查看源码</string>

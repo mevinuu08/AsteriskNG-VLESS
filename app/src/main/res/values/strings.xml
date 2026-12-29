@@ -144,6 +144,7 @@
     <string name="proxy_editor_chain_members">Proxy chain members</string>
     <string name="proxy_editor_chain_proxy_title">Chain proxy</string>
     <string name="proxy_editor_continue_save">Continue saving</string>
+    <string name="proxy_editor_copy_link">Copy link</string>
     <string name="proxy_editor_custom_format_json">Format JSON</string>
     <string name="proxy_editor_custom_json">Xray JSON config</string>
     <string name="proxy_editor_custom_json_invalid">Invalid JSON config</string>
@@ -180,7 +181,6 @@
     <string name="proxy_editor_password_optional">Password (optional)</string>
     <string name="proxy_editor_port">Server port</string>
     <string name="proxy_editor_preshared_key_optional">PreSharedKey (optional)</string>
-    <string name="proxy_editor_properties">Properties</string>
     <string name="proxy_editor_reality_settings">Reality settings</string>
     <string name="proxy_editor_remarks">Remarks</string>
     <string name="proxy_editor_remote_dns_optional">Remote DNS (optional, comma-separated IPv4/IPv6; default Cloudflare)</string>
@@ -279,9 +279,6 @@
     <string name="subscription_default_group">Default</string>
     <string name="subscription_delete_group">Delete subscription group</string>
     <string name="subscription_edit">Edit subscription</string>
-    <string name="subscription_edit_group">Edit subscription group</string>
-    <string name="subscription_group_list">Group list</string>
-    <string name="subscription_group_list_count">{count} groups</string>
     <string name="subscription_group_list_title">Subscription groups</string>
     <string name="subscription_group_name">Group name</string>
     <string name="subscription_group_name_duplicate">{name}({ordinal})</string>
@@ -297,17 +294,17 @@
     <string name="subscription_request_headers_invalid">Enter a JSON object with unique, valid header names and string values.</string>
     <string name="subscription_install_config_failed">Failed to import subscription</string>
     <string name="subscription_install_config_invalid">Invalid subscription link</string>
+    <string name="subscription_install_confirm_action">Import</string>
+    <string name="subscription_install_confirm_title">Import this subscription?</string>
     <string name="subscription_install_existing_url">A matching subscription URL already exists in {name}; updating that group</string>
     <string name="subscription_invalid_url">Invalid subscription URL</string>
-    <string name="subscription_manual_group">Manual proxy server group</string>
+    <string name="subscription_manual_group">Servers you added yourself</string>
     <string name="subscription_share_export_failed">Unable to export the group</string>
     <string name="subscription_share_export_file">Export links to file</string>
     <string name="subscription_share_exported">Group exported</string>
-    <string name="subscription_share_group">Share subscription group</string>
     <string name="subscription_share_qr_code">Subscription QR code</string>
     <string name="subscription_share_url">Copy subscription link</string>
     <string name="subscription_unnamed_group">Unnamed group</string>
-    <string name="subscription_update_group">Update subscription group</string>
     <string name="subscription_update_interval">Update every {interval} hours</string>
     <string name="subscription_update_via_proxy">Update via proxy</string>
     <string name="subscription_update_via_proxy_summary">Use the local proxy for subscription requests</string>
@@ -318,7 +315,6 @@
     <string name="subscription_user_agent_custom">Custom</string>
     <string name="subscription_user_agent_custom_summary">Enter a custom value</string>
     <string name="subscription_user_agent_v2rayng">v2rayNG</string>
-    <string name="subscription_user_agent_value">User-Agent: {userAgent}</string>
 
     <!-- DNS -->
     <string name="settings_direct_dns">Direct DNS</string>
@@ -491,6 +487,8 @@
     <string name="settings_proxy_ports_conflict">The proxy ports must be different.</string>
     <string name="settings_root_socks5_port">Internal SOCKS5 port</string>
     <string name="settings_local_proxy">Local proxy settings</string>
+    <string name="settings_local_proxy_all_interfaces_credentials_required">Listening on all interfaces requires a username and password</string>
+    <string name="settings_local_proxy_credentials_incomplete">Set both a username and a password, or leave both empty</string>
     <string name="settings_local_proxy_dynamic_port">Dynamic local proxy port</string>
     <string name="settings_local_proxy_dynamic_port_summary">Automatically choose an available port when starting the service</string>
     <string name="settings_local_proxy_listen_all_interfaces">Listen on all network interfaces</string>
@@ -691,7 +689,6 @@
     <string name="settings_resource_file_update_queued">Queued for update</string>
     <string name="settings_resource_file_updated">{name} updated</string>
     <string name="settings_resource_file_updating">Updating resource file</string>
-    <string name="settings_resource_files_add_custom">Add custom resource file</string>
     <string name="settings_resource_files_auto_update_hours">Every %1$s hours</string>
     <string name="settings_resource_files_auto_update_interval">Update interval (hours)</string>
     <string name="settings_resource_files_auto_update_interval_title">Update interval</string>
@@ -808,14 +805,14 @@
     <string name="core_logs_title">Core logs</string>
     <string name="error_log_export_launcher_missing">Log export launcher is not registered</string>
     <string name="logcat_logs_title">Logcat</string>
+    <string name="logs_clear">Clear</string>
     <string name="logs_count">{count} entries</string>
-    <string name="logs_export">Export logs</string>
+    <string name="logs_empty">Nothing logged yet</string>
+    <string name="logs_export">Save to a file</string>
     <string name="logs_export_failed">Failed to export logs</string>
     <string name="logs_exported">Logs exported</string>
-    <string name="logs_output">Log output</string>
-    <string name="logs_pause">Pause log updates</string>
-    <string name="logs_refreshing">Refreshing…</string>
-    <string name="logs_resume">Resume log updates</string>
+    <string name="logs_pause">Pause</string>
+    <string name="logs_resume">Resume</string>
     <string name="settings_access_logs">Access logs</string>
     <string name="settings_log_level">Log level</string>
     <string name="settings_logcat">Logcat</string>
@@ -824,7 +821,6 @@
 
     <!-- About and licenses -->
     <string name="about_join_telegram">Join our Telegram channel</string>
-    <string name="about_other">Other</string>
     <string name="about_runtime">Runtime</string>
     <string name="about_title">About</string>
     <string name="about_view_source">View source on GitHub</string>

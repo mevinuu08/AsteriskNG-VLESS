@@ -63,6 +63,13 @@ internal object RootLowLatencyProfile {
         return trimmed.isNotEmpty() && trimmed.length <= 64 && SafeValueRegex.matches(trimmed)
     }
 
+    /** Every kernel supports these keys, and their tuned values differ from the Android defaults. */
+    fun isLive(readProc: (String) -> String): Boolean {
+        return Entries
+            .filter { it.key == "net.ipv4.tcp_slow_start_after_idle" || it.key == "net.ipv4.tcp_notsent_lowat" }
+            .all { entry -> readProc(checkNotNull(sysctlKeyToProcPath(entry.key))).trim() == entry.value }
+    }
+
     fun hasBbrInAvailableList(availableOutput: String): Boolean {
         return availableOutput
             .trim()
@@ -116,7 +123,7 @@ internal class RootLowLatencyTuner(
                 emptyMap()
             }
             val savedOriginal = LinkedHashMap<String, String>(existingBackup)
-            var appliedCount = 0
+            val writable = ArrayList<Pair<String, String>>()
 
             for (entry in RootLowLatencyProfile.Entries) {
                 if (entry.requiresBbr && !bbrSupported) continue
@@ -128,18 +135,15 @@ internal class RootLowLatencyTuner(
                         savedOriginal[entry.key] = orig
                     }
                 }
-                if (writeProc(procPath, entry.value)) {
-                    appliedCount += 1
-                }
+                writable += procPath to entry.value
             }
 
-            if (savedOriginal.isNotEmpty() && !backupFile.isFile) {
-                try {
-                    backupFile.parentFile?.mkdirs()
-                    backupFile.writeText(RootLowLatencyProfile.formatBackupKv(savedOriginal))
-                } catch (_: Throwable) {
-                }
+            // The originals must be on disk before anything changes, or a crash makes them unrecoverable.
+            if (savedOriginal != existingBackup) {
+                backupFile.parentFile?.mkdirs()
+                backupFile.writeText(RootLowLatencyProfile.formatBackupKv(savedOriginal))
             }
+            val appliedCount = writable.count { [procPath, value] -> writeProc(procPath, value) }
 
             val activeCc = readProc("/proc/sys/net/ipv4/tcp_congestion_control")
             RootLowLatencyStatus(
@@ -199,7 +203,8 @@ internal class RootLowLatencyTuner(
             val availCc = readProc("/proc/sys/net/ipv4/tcp_available_congestion_control")
             val activeCc = readProc("/proc/sys/net/ipv4/tcp_congestion_control")
             RootLowLatencyStatus(
-                applied = backupFile.isFile,
+                // A reboot resets the kernel but keeps the backup, so check a live value as well.
+                applied = backupFile.isFile && RootLowLatencyProfile.isLive(::readProc),
                 congestionControl = activeCc,
                 bbrSupported = RootLowLatencyProfile.hasBbrInAvailableList(availCc),
             )

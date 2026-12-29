@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.MutableState
@@ -41,9 +40,9 @@ import features.proxy.server.model.selectTransport
 import features.proxy.server.model.toCanonicalV2RayTransportType
 import features.proxy.server.model.transportOptions
 import features.proxy.server.usecase.TlsCertFingerprintFetcher
+import features.vless.ui.ListRow
+import features.vless.ui.SectionTitle
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.SmallTitle
 
 private val TlsSecurityOptions = listOf("none", "tls")
 private val SecurityOptions = TlsSecurityOptions + "reality"
@@ -56,7 +55,7 @@ internal fun LazyListScope.v2rayServerTransport(
     serverPort: (() -> String)? = null,
 ) {
     item(key = "transport") {
-        SmallTitle(text = stringResource(R.string.proxy_editor_transport))
+        SectionTitle(text = stringResource(R.string.proxy_editor_transport))
         val selectedTransportType = proxyEditorSelectField(
             title = stringResource(R.string.proxy_editor_transport_type),
             options = transportOptions(allowXdrive = xdriveSelected != null),
@@ -72,7 +71,7 @@ internal fun LazyListScope.v2rayServerTransport(
             exit = ExitTransition.None,
         ) {
             Column {
-                SmallTitle(text = stringResource(R.string.proxy_editor_transport_raw))
+                SectionTitle(text = stringResource(R.string.proxy_editor_transport_raw))
                 val headerType = proxyEditorSelectField(
                     title = stringResource(R.string.proxy_editor_header_type),
                     options = RawHeaderTypes,
@@ -100,7 +99,7 @@ internal fun LazyListScope.v2rayServerTransport(
             exit = ExitTransition.None,
         ) {
             Column {
-                SmallTitle(text = stringResource(R.string.proxy_editor_transport_kcp))
+                SectionTitle(text = stringResource(R.string.proxy_editor_transport_kcp))
                 ProxyEditorTextField(stringResource(R.string.proxy_editor_mkcp_mtu), params.mtu ?: "", digitsOnly = true) { params.mtu = it }
                 ProxyEditorTextField(stringResource(R.string.proxy_editor_mkcp_tti), params.tti ?: "", digitsOnly = true) { params.tti = it }
             }
@@ -111,7 +110,7 @@ internal fun LazyListScope.v2rayServerTransport(
             exit = ExitTransition.None,
         ) {
             Column {
-                SmallTitle(text = stringResource(R.string.proxy_editor_transport_ws))
+                SectionTitle(text = stringResource(R.string.proxy_editor_transport_ws))
                 ProxyEditorTextField("ws host", params.host ?: "") { params.host = it }
                 ProxyEditorTextField("ws path", params.path ?: "") { params.path = it }
                 ProxyEditorHeadersField(params.headers) { params.headers = it }
@@ -123,7 +122,7 @@ internal fun LazyListScope.v2rayServerTransport(
             exit = ExitTransition.None,
         ) {
             Column {
-                SmallTitle(text = stringResource(R.string.proxy_editor_transport_httpupgrade))
+                SectionTitle(text = stringResource(R.string.proxy_editor_transport_httpupgrade))
                 ProxyEditorTextField("httpupgrade host", params.host ?: "") { params.host = it }
                 ProxyEditorTextField("httpupgrade path", params.path ?: "") { params.path = it }
                 ProxyEditorHeadersField(params.headers) { params.headers = it }
@@ -135,7 +134,7 @@ internal fun LazyListScope.v2rayServerTransport(
             exit = ExitTransition.None,
         ) {
             Column {
-                SmallTitle(text = stringResource(R.string.proxy_editor_transport_xhttp))
+                SectionTitle(text = stringResource(R.string.proxy_editor_transport_xhttp))
                 proxyEditorSelectField(
                     title = stringResource(R.string.proxy_editor_xhttp_mode),
                     options = XhttpModes,
@@ -152,7 +151,7 @@ internal fun LazyListScope.v2rayServerTransport(
             exit = ExitTransition.None,
         ) {
             Column {
-                SmallTitle(text = stringResource(R.string.proxy_editor_transport_grpc))
+                SectionTitle(text = stringResource(R.string.proxy_editor_transport_grpc))
                 proxyEditorSelectField(
                     title = stringResource(R.string.proxy_editor_grpc_mode),
                     options = GrpcModes,
@@ -168,7 +167,7 @@ internal fun LazyListScope.v2rayServerTransport(
             exit = ExitTransition.None,
         ) {
             Column {
-                SmallTitle(text = stringResource(R.string.proxy_editor_transport_xdrive))
+                SectionTitle(text = stringResource(R.string.proxy_editor_transport_xdrive))
                 proxyEditorSelectField(
                     title = stringResource(R.string.proxy_editor_xdrive_service),
                     options = XdriveServices,
@@ -225,51 +224,54 @@ internal fun LazyListScope.proxySecurity(
             val scope = rememberCoroutineScope()
             var isFetchingPin by remember { mutableStateOf(false) }
             var pinFetchMessage by remember { mutableStateOf<String?>(null) }
+            var fetchedPin by remember { mutableStateOf<String?>(null) }
 
             Column {
-                SmallTitle(text = stringResource(R.string.proxy_editor_tls_settings))
+                SectionTitle(text = stringResource(R.string.proxy_editor_tls_settings))
                 ProxyEditorTextField("SNI", params.sni ?: "") { params.sni = it }
                 ProxyEditorFingerprintField(params.fp) { params.fp = it }
                 ProxyEditorTextField("ALPN", params.alpn.orEmpty()) { params.alpn = it }
                 ProxyEditorTextField("EchConfigList", params.ech ?: "") { params.ech = it }
-                ProxyEditorTextField(stringResource(R.string.proxy_editor_certificate_fingerprint), params.pcs ?: "") { params.pcs = it }
+                // The field keeps its own text, so a fetched fingerprint needs a new field to show up.
+                key(fetchedPin) {
+                    ProxyEditorTextField(stringResource(R.string.proxy_editor_certificate_fingerprint), params.pcs ?: "") { params.pcs = it }
+                }
                 if (serverHost != null) {
-                    BasicComponent(
-                        title = if (isFetchingPin) "Fetching SHA-256 fingerprint..." else "Fetch Certificate Fingerprint",
-                        summary = pinFetchMessage ?: "Connects via TLS to read leaf cert SHA-256 pin (pcs)",
-                        enabled = !isFetchingPin,
+                    ListRow(
+                        title = if (isFetchingPin) "Reading the certificate…" else "Trust this server's certificate",
+                        detail = pinFetchMessage ?: "Asks the server for its certificate and fills in the fingerprint above",
                         onClick = {
+                            if (isFetchingPin) return@ListRow
                             val host = serverHost().trim()
                             val port = serverPort?.invoke()?.trim()?.toIntOrNull() ?: 443
                             val sni = params.sni?.trim().orEmpty().ifBlank { params.host?.trim().orEmpty() }.ifBlank { host }
                             if (host.isEmpty()) {
-                                pinFetchMessage = "Enter server address first"
-                                return@BasicComponent
+                                pinFetchMessage = "Enter the server address first"
+                                return@ListRow
                             }
                             scope.launch {
                                 isFetchingPin = true
-                                pinFetchMessage = "Handshaking with $host:$port (SNI: $sni)..."
+                                pinFetchMessage = "Asking $host:$port…"
                                 try {
                                     TlsCertFingerprintFetcher.fetch(host, port, sni)
                                         .onSuccess { info ->
                                             params.pcs = info.sha256Hex
-                                            pinFetchMessage = "Pinned: ${info.sha256Hex.take(16)}..."
+                                            fetchedPin = info.sha256Hex
+                                            pinFetchMessage = "Done. Save to keep it."
                                         }
                                         .onFailure { err ->
-                                            pinFetchMessage = "Failed: ${err.message?.take(64) ?: err.javaClass.simpleName}"
+                                            pinFetchMessage = "Couldn't read it: ${err.message?.take(64) ?: err.javaClass.simpleName}"
                                         }
                                 } catch (e: kotlinx.coroutines.CancellationException) {
                                     throw e
                                 } catch (t: Throwable) {
-                                    pinFetchMessage = "Failed: ${t.message?.take(64) ?: t.javaClass.simpleName}"
+                                    pinFetchMessage = "Couldn't read it: ${t.message?.take(64) ?: t.javaClass.simpleName}"
                                 } finally {
                                     isFetchingPin = false
                                 }
                             }
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp),
+                        modifier = Modifier.padding(bottom = 8.dp),
                     )
                 }
                 ProxyEditorTextField("VerifyPeerCertByName", params.vcn ?: "") { params.vcn = it }
@@ -281,7 +283,7 @@ internal fun LazyListScope.proxySecurity(
             exit = securityExit,
         ) {
             Column {
-                SmallTitle(text = stringResource(R.string.proxy_editor_reality_settings))
+                SectionTitle(text = stringResource(R.string.proxy_editor_reality_settings))
                 ProxyEditorTextField("SNI", params.sni ?: "") { params.sni = it }
                 ProxyEditorFingerprintField(params.fp) { params.fp = it }
                 ProxyEditorTextField("PublicKey", params.pbk ?: "") { params.pbk = it }

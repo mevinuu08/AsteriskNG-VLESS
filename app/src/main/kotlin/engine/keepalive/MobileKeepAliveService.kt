@@ -17,6 +17,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.net.TrafficStats
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -24,6 +25,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.ResultReceiver
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import app.R
 import features.proxy.server.list.ProxySelectionActivity
@@ -64,6 +66,14 @@ class MobileKeepAliveService : Service() {
     private var endpointCursor: Int = 0
     private var lastResolveTimestampMs: Long = 0L
     private var pingCount: Long = 0L
+
+    // Pulse timing survives loop restarts, so a screen toggle does not cause an extra pulse.
+    private var pulseForced = true
+    private var lastAttemptElapsedMs = 0L
+    private var consecutiveFailures = 0
+    private var mobileBytesAfterPulse = -1L
+    private var notificationTitle = ""
+    private var notificationText = ""
     private var lastSnapshot = KeepAliveStatusSnapshot()
     private val recentLines = ArrayDeque<String>(MaxRecentLogLines)
 
@@ -84,11 +94,7 @@ class MobileKeepAliveService : Service() {
     private val cellularCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             if (isDestroyed) return
-            cellularNetwork = network
-            synchronized(stateLock) {
-                cachedEndpoints = emptyList()
-                endpointCursor = 0
-            }
+            cellularNetwork = network.reuseInstance(cellularNetwork)
             triggerLoopRestart()
         }
 
@@ -96,10 +102,6 @@ class MobileKeepAliveService : Service() {
             if (isDestroyed) return
             if (cellularNetwork == network) {
                 cellularNetwork = null
-                synchronized(stateLock) {
-                    cachedEndpoints = emptyList()
-                    endpointCursor = 0
-                }
                 triggerLoopRestart()
             }
         }
@@ -108,15 +110,19 @@ class MobileKeepAliveService : Service() {
     private val defaultNetworkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             if (isDestroyed) return
-            defaultNetwork = network
+            defaultNetwork = network.reuseInstance(defaultNetwork)
             syncNetworkCapabilities()
             triggerLoopRestart()
         }
 
         override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
             if (isDestroyed) return
-            defaultNetwork = network
-            defaultIsWifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+            defaultNetwork = network.reuseInstance(defaultNetwork)
+            val isWifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+            if (isWifi != defaultIsWifi) {
+                defaultIsWifi = isWifi
+                triggerLoopRestart()
+            }
         }
 
         override fun onLost(network: Network) {
@@ -139,7 +145,8 @@ class MobileKeepAliveService : Service() {
             }
             if (interactive != isScreenInteractive) {
                 isScreenInteractive = interactive
-                triggerLoopRestart()
+                if (interactive) publishDeferredStatus()
+                triggerLoopRestart(forcePulse = false)
             }
         }
     }
@@ -338,7 +345,7 @@ class MobileKeepAliveService : Service() {
         } catch (_: Throwable) {
             null
         }
-        defaultNetwork = active
+        defaultNetwork = active?.reuseInstance(defaultNetwork)
         val caps = active?.let {
             try {
                 cm.getNetworkCapabilities(it)
@@ -348,13 +355,20 @@ class MobileKeepAliveService : Service() {
         }
         defaultIsWifi = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
         if (caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true) {
-            cellularNetwork = active
+            cellularNetwork = active.reuseInstance(cellularNetwork)
         }
     }
 
-    private fun triggerLoopRestart() {
+    /** Every Network object owns its HTTP connection pool, so an equal one must not replace the current one. */
+    private fun Network.reuseInstance(current: Network?): Network = if (this == current) current else this
+
+    private fun triggerLoopRestart(forcePulse: Boolean = true) {
         synchronized(stateLock) {
             if (isDestroyed || !config.enabled) return
+            if (forcePulse) {
+                pulseForced = true
+                consecutiveFailures = 0
+            }
             loopJob?.cancel()
             loopJob = serviceScope.launch {
                 runKeepAliveLoop()
@@ -396,7 +410,8 @@ class MobileKeepAliveService : Service() {
                             )
                         }
                         emitStatus(snapshot)
-                        delay(45_000L)
+                        synchronized(stateLock) { pulseForced = true }
+                        delay(StandbyRecheckMs)
                         continue
                     }
                     targetNetwork = cellNet
@@ -416,11 +431,19 @@ class MobileKeepAliveService : Service() {
                             )
                         }
                         emitStatus(snapshot)
-                        delay(30_000L)
+                        synchronized(stateLock) { pulseForced = true }
+                        delay(StandbyRecheckMs)
                         continue
                     }
                     netLabel = if (defaultIsWifi && cellNet == null) "Wi-Fi" else if (cellNet != null) "Mobile Data" else "Active Net"
                 }
+
+                val waitMs = remainingPulseDelayMs(currentConfig)
+                if (waitMs > 0L) {
+                    delay(waitMs)
+                    continue
+                }
+                if (beginPulse(usesMobileData = cellNet != null)) continue
 
                 val now = System.currentTimeMillis()
                 val needsResolve = synchronized(stateLock) {
@@ -462,7 +485,7 @@ class MobileKeepAliveService : Service() {
                         )
                     }
                     emitStatus(noEpSnapshot)
-                    delay(8_000L)
+                    finishPulse(succeeded = false)
                     continue
                 }
 
@@ -472,7 +495,7 @@ class MobileKeepAliveService : Service() {
                     network = targetNetwork,
                 )
 
-                if (outcome.latencyMs != null && outcome.httpCode in 200..399) {
+                if (outcome.latencyMs != null && outcome.error == null) {
                     val speedStr = formatKeepAliveSpeed(outcome.speedMbps)
                     val bytesStr = formatKeepAliveBytes(outcome.bytesTransferred)
                     val logEntry = "✓ ${outcome.host} · ${outcome.latencyMs}ms · $bytesStr ($speedStr)"
@@ -502,18 +525,7 @@ class MobileKeepAliveService : Service() {
                         text = "${outcome.latencyMs} ms · $bytesStr · $speedStr ($netLabel)",
                     )
                     emitStatus(snapshot)
-
-                    val waitSeconds = effectiveKeepAliveIntervalSeconds(
-                        baseSeconds = currentConfig.sanitizedIntervalSeconds,
-                        isScreenInteractive = isScreenInteractive,
-                        screenOffBackoff = currentConfig.screenOffBackoff,
-                        customHost = if (currentConfig.mode == KeepAliveTargetMode.Custom) {
-                            currentConfig.customHost
-                        } else {
-                            ""
-                        },
-                    )
-                    delay(waitSeconds * 1_000L)
+                    finishPulse(succeeded = true)
                 } else {
                     val failMsg = outcome.error ?: "HTTP ${outcome.httpCode}"
                     val snapshot = synchronized(stateLock) {
@@ -546,17 +558,50 @@ class MobileKeepAliveService : Service() {
                         text = "$failMsg — switching endpoint...",
                     )
                     emitStatus(snapshot)
-                    delay(2_500L)
+                    finishPulse(succeeded = false)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
                 synchronized(stateLock) {
                     appendLogLocked("✕ ${t.message?.take(48) ?: "Error"}")
+                    pulseForced = false
                 }
-                delay(5_000L)
+                finishPulse(succeeded = false)
             }
         }
+    }
+
+    private fun remainingPulseDelayMs(currentConfig: KeepAliveConfig): Long = synchronized(stateLock) {
+        if (pulseForced) return@synchronized 0L
+        val delaySeconds = nextKeepAliveDelaySeconds(currentConfig, isScreenInteractive, consecutiveFailures)
+        lastAttemptElapsedMs + delaySeconds * 1_000L - SystemClock.elapsedRealtime()
+    }
+
+    /** Returns true when other traffic already kept the mobile bearer warm and this pulse can be skipped. */
+    private fun beginPulse(usesMobileData: Boolean): Boolean = synchronized(stateLock) {
+        val forced = pulseForced
+        pulseForced = false
+        lastAttemptElapsedMs = SystemClock.elapsedRealtime()
+        if (forced || consecutiveFailures > 0 || !usesMobileData) return@synchronized false
+        val currentBytes = mobileTrafficBytes()
+        val skip = hasRecentMobileTraffic(mobileBytesAfterPulse, currentBytes)
+        if (skip) mobileBytesAfterPulse = currentBytes
+        skip
+    }
+
+    private fun finishPulse(succeeded: Boolean) {
+        synchronized(stateLock) {
+            lastAttemptElapsedMs = SystemClock.elapsedRealtime()
+            consecutiveFailures = if (succeeded) 0 else consecutiveFailures + 1
+            mobileBytesAfterPulse = mobileTrafficBytes()
+        }
+    }
+
+    private fun mobileTrafficBytes(): Long {
+        val received = TrafficStats.getMobileRxBytes()
+        val sent = TrafficStats.getMobileTxBytes()
+        return if (received < 0L || sent < 0L) -1L else received + sent
     }
 
     private fun appendLogLocked(entry: String) {
@@ -627,8 +672,22 @@ class MobileKeepAliveService : Service() {
         }
     }
 
+    /** Nobody sees status changes while the screen is off, so they are published on wake-up. */
+    private fun publishDeferredStatus() {
+        val [snapshot, title, text] = synchronized(stateLock) {
+            if (!config.enabled) return
+            Triple(lastSnapshot, notificationTitle, notificationText)
+        }
+        if (title.isNotEmpty()) updateNotification(title, text)
+        emitStatus(snapshot)
+    }
+
     private fun updateNotification(title: String, text: String) {
-        if (isDestroyed || !foregroundStarted) return
+        synchronized(stateLock) {
+            notificationTitle = title
+            notificationText = text
+        }
+        if (isDestroyed || !foregroundStarted || !isScreenInteractive) return
         try {
             notificationManager?.notify(NotificationId, buildNotification(title, text))
         } catch (_: Throwable) {
@@ -680,6 +739,7 @@ class MobileKeepAliveService : Service() {
         synchronized(stateLock) {
             lastSnapshot = snapshot
         }
+        if (snapshot.isRunning && !isScreenInteractive) return
         try {
             val broadcast = Intent(ActionStatusBroadcast)
                 .setPackage(packageName)
@@ -711,7 +771,10 @@ class MobileKeepAliveService : Service() {
 
         private const val ChannelId = "asterisk_mobile_keep_alive"
         private const val NotificationId = 4107
-        private const val ResolveTtlMs = 10 * 60 * 1_000L
+        private const val ResolveTtlMs = 6 * 60 * 60 * 1_000L
+
+        // Network callbacks end the standby; this only covers a missed one.
+        private const val StandbyRecheckMs = 15 * 60 * 1_000L
         private const val MaxRecentLogLines = 4
         private const val MaxLogLineLength = 120
         private const val ExtraStartAcknowledgement = "ka_start_ack"

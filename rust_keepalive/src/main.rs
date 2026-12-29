@@ -5,7 +5,7 @@ use rustls::{ClientConfig, ClientConnection, RootCertStore, StreamOwned};
 use std::collections::VecDeque;
 use std::env;
 use std::ffi::CString;
-use std::fs::{self, File};
+use std::fs;
 use std::io::{self, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
 use std::os::unix::io::AsRawFd;
@@ -19,7 +19,7 @@ const OOKLA_JSON_API: &str = "https://www.speedtest.net/api/js/servers?engine=js
 const OOKLA_XML_API: &str = "https://www.speedtest.net/speedtest-servers-static.php";
 const FAST_COM_API: &str =
     "https://api.fast.com/netflix/speedtest/v2?https=true&token=YXNkZmFzZGxmbnNkYWZoYXNkZmhrYWxm&urlCount=3";
-const RESOLVE_TTL_SECS: u64 = 600;
+const RESOLVE_TTL_SECS: u64 = 6 * 60 * 60;
 const MAX_RECENT_LOGS: usize = 4;
 const MAX_LOG_LEN: usize = 120;
 const MAX_REDIRECTS: usize = 4;
@@ -29,7 +29,9 @@ const MAX_TEXT_BODY_BYTES: usize = 512 * 1024;
 const ANDROID_FWMARK_PROTECTED_FROM_VPN: libc::c_int = 0x0002_0000;
 const MAX_CONNECT_CANDIDATES: usize = 3;
 const MAX_ADDRS_PER_CANDIDATE: usize = 2;
-const HUTCH_SCREEN_OFF_INTERVAL_SEC: u64 = 300;
+const SCREEN_OFF_INTERVAL_SEC: u64 = 300;
+const HEAD_PULSE_MAX_BYTES: usize = 1024;
+const MAX_EXCHANGE_DURATION: Duration = Duration::from_secs(20);
 const DNS_TYPE_A: u16 = 1;
 const DNS_TYPE_AAAA: u16 = 28;
 
@@ -95,9 +97,9 @@ impl Default for Config {
         Self {
             enabled: true,
             mode: 0,
-            pulse_bytes: 64 * 1024,
+            pulse_bytes: 1024,
             custom_target: String::new(),
-            interval_sec: 15,
+            interval_sec: 60,
             cellular_only: true,
             screen_off_backoff: true,
             screen_interactive: true,
@@ -313,7 +315,9 @@ fn write_atomic(path: &str, content: &str) {
     if let Some(parent) = Path::new(path).parent() {
         let _ = fs::create_dir_all(parent);
     }
-    if let Ok(mut f) = File::create(&tmp) {
+    // Runs as root inside an app-writable directory: never follow a pre-created symlink.
+    let _ = fs::remove_file(&tmp);
+    if let Ok(mut f) = fs::OpenOptions::new().write(true).create_new(true).open(&tmp) {
         if f.write_all(content.as_bytes()).is_ok() {
             let _ = f.flush();
             if let Ok(c_tmp) = CString::new(tmp.as_str()) {
@@ -328,13 +332,14 @@ fn write_atomic(path: &str, content: &str) {
 
 fn parse_url(raw: &str) -> Option<ParsedUrl> {
     let trimmed = raw.trim();
-    let (scheme, rest) = if let Some(r) = trimmed.strip_prefix("https://") {
-        ("https", r)
-    } else if let Some(r) = trimmed.strip_prefix("http://") {
-        ("http", r)
-    } else if trimmed.len() >= 8 && trimmed[..8].eq_ignore_ascii_case("https://") {
+    let has_prefix = |prefix: &str| {
+        trimmed
+            .get(..prefix.len())
+            .map_or(false, |head| head.eq_ignore_ascii_case(prefix))
+    };
+    let (scheme, rest) = if has_prefix("https://") {
         ("https", &trimmed[8..])
-    } else if trimmed.len() >= 7 && trimmed[..7].eq_ignore_ascii_case("http://") {
+    } else if has_prefix("http://") {
         ("http", &trimmed[7..])
     } else {
         return None;
@@ -1313,11 +1318,16 @@ struct CachedPulseConn {
 
 struct ReusablePulseClient {
     slot: Option<CachedPulseConn>,
+    /// Custom target that refused HEAD, so later pulses go straight to GET.
+    head_rejected_url: Option<String>,
 }
 
 impl ReusablePulseClient {
     fn new() -> Self {
-        Self { slot: None }
+        Self {
+            slot: None,
+            head_rejected_url: None,
+        }
     }
 
     fn clear(&mut self) {
@@ -1340,6 +1350,7 @@ impl ReusablePulseClient {
     }
 
     fn build_request(
+        method: &str,
         parsed: &ParsedUrl,
         referer: &str,
         accept: &str,
@@ -1349,7 +1360,8 @@ impl ReusablePulseClient {
         let origin = referer.trim_end_matches('/');
         let conn_hdr = if keep_alive { "keep-alive" } else { "close" };
         let mut req = format!(
-            "GET {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: {}\r\nAccept: {}\r\nAccept-Language: en-US,en;q=0.9\r\nConnection: {}\r\nCache-Control: no-cache, no-store\r\nPragma: no-cache\r\n",
+            "{} {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: {}\r\nAccept: {}\r\nAccept-Language: en-US,en;q=0.9\r\nConnection: {}\r\nCache-Control: no-cache, no-store\r\nPragma: no-cache\r\n",
+            method,
             parsed.path_and_query,
             host_header(parsed),
             BROWSER_UA,
@@ -1391,6 +1403,7 @@ impl ReusablePulseClient {
 
     fn single_pulse(
         &mut self,
+        method: &str,
         url: &str,
         referer: &str,
         accept: &str,
@@ -1403,7 +1416,12 @@ impl ReusablePulseClient {
     ) -> io::Result<(HttpResult, String, bool)> {
         let parsed = parse_url(url)
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "invalid URL"))?;
-        let req = Self::build_request(&parsed, referer, accept, range_bytes, keep_alive);
+        let req = Self::build_request(method, &parsed, referer, accept, range_bytes, keep_alive);
+
+        // A redirect answer already proves the path is alive, so HEAD pulses never follow it.
+        let follows_redirect = |status_code: u16| {
+            method != "HEAD" && matches!(status_code, 301 | 302 | 303 | 307 | 308)
+        };
 
         // Try reusing the persistent HTTP/TLS connection first (saves full TCP + TLS handshake).
         if keep_alive {
@@ -1416,7 +1434,7 @@ impl ReusablePulseClient {
                     started,
                     true,
                 ) {
-                    if !matches!(res.status_code, 301 | 302 | 303 | 307 | 308) {
+                    if !follows_redirect(res.status_code) {
                         let iface = cached.used_iface.clone();
                         if reusable {
                             cached.last_used = Instant::now();
@@ -1437,7 +1455,7 @@ impl ReusablePulseClient {
             let hop_parsed = parse_url(&current_url)
                 .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "invalid URL"))?;
             let hop_keep_alive = keep_alive && hop == 0;
-            let hop_req = Self::build_request(&hop_parsed, referer, accept, range_bytes, hop_keep_alive);
+            let hop_req = Self::build_request(method, &hop_parsed, referer, accept, range_bytes, hop_keep_alive);
             let (mut stream, used_iface) =
                 Self::open_stream(&hop_parsed, tls_config, candidates, timeout)?;
             let (res, reusable) = perform_http_exchange_ex(
@@ -1447,7 +1465,7 @@ impl ReusablePulseClient {
                 started,
                 hop_keep_alive,
             )?;
-            if matches!(res.status_code, 301 | 302 | 303 | 307 | 308) {
+            if follows_redirect(res.status_code) {
                 if let Some(loc) = res.location.as_deref() {
                     let next_url = if loc.starts_with("http://") || loc.starts_with("https://") {
                         loc.to_string()
@@ -1494,7 +1512,11 @@ impl ReusablePulseClient {
             ""
         };
 
-        let mut run_attempt = |url: &str, clean_browser_get: bool, force_fresh: bool| -> io::Result<(HttpResult, String, bool)> {
+        let use_head = is_custom
+            && pulse_bytes <= HEAD_PULSE_MAX_BYTES
+            && self.head_rejected_url.as_deref() != Some(ep.url.as_str());
+
+        let mut run_attempt = |method: &str, url: &str, clean_browser_get: bool, force_fresh: bool| -> io::Result<(HttpResult, String, bool)> {
             if force_fresh {
                 self.clear();
             }
@@ -1509,12 +1531,13 @@ impl ReusablePulseClient {
             } else {
                 "*/*"
             };
-            let req_range = if clean_browser_get {
+            let req_range = if clean_browser_get || method == "HEAD" {
                 None
             } else {
                 Some(pulse_bytes)
             };
             self.single_pulse(
+                method,
                 &req_url,
                 req_referer,
                 req_accept,
@@ -1527,7 +1550,20 @@ impl ReusablePulseClient {
             )
         };
 
-        let (mut res, mut used_iface, mut reused) = match run_attempt(&ep.url, is_hutch, false) {
+        let mut head_result = None;
+        let mut head_refused = false;
+        if use_head {
+            match run_attempt("HEAD", &ep.url, is_hutch, false) {
+                Ok(ok) if (200..=399).contains(&ok.0.status_code) => head_result = Some(ok),
+                // Some firewalls drop HEAD without an answer. It only counts as refused if GET works.
+                _ => head_refused = true,
+            }
+        }
+        let first = match head_result {
+            Some(ok) => Ok(ok),
+            None => run_attempt("GET", &ep.url, is_hutch, false),
+        };
+        let (mut res, mut used_iface, mut reused) = match first {
             Ok(ok) => ok,
             Err(err)
                 if ep.source == "Ookla"
@@ -1535,7 +1571,7 @@ impl ReusablePulseClient {
                     && (err.to_string().contains("TLS:") || err.kind() == io::ErrorKind::InvalidData) =>
             {
                 let http_url = ep.url.replacen("https://", "http://", 1);
-                match run_attempt(&http_url, false, true) {
+                match run_attempt("GET", &http_url, false, true) {
                     Ok(ok) => ok,
                     Err(e) => {
                         self.clear();
@@ -1550,7 +1586,7 @@ impl ReusablePulseClient {
         };
 
         if res.status_code == 403 && !is_hutch {
-            if let Ok((retry_res, retry_iface, retry_reused)) = run_attempt(&ep.url, true, true) {
+            if let Ok((retry_res, retry_iface, retry_reused)) = run_attempt("GET", &ep.url, true, true) {
                 res = retry_res;
                 used_iface = retry_iface;
                 reused = retry_reused;
@@ -1560,6 +1596,10 @@ impl ReusablePulseClient {
         if !is_keepalive_status_ok(res.status_code, is_custom) {
             self.clear();
             return Err(format!("HTTP {} from {}", res.status_code, ep.display_host));
+        }
+
+        if head_refused {
+            self.head_rejected_url = Some(ep.url.clone());
         }
 
         let bytes = res.body.len() as u64;
@@ -1649,10 +1689,13 @@ fn has_complete_chunked_body(input: &[u8]) -> bool {
         if chunk_len == 0 {
             return pos + 2 <= input.len() && &input[pos..pos + 2] == b"\r\n";
         }
-        if pos + chunk_len + 2 > input.len() {
+        let Some(next) = pos.checked_add(chunk_len).and_then(|end| end.checked_add(2)) else {
+            return false;
+        };
+        if next > input.len() {
             return false;
         }
-        pos += chunk_len + 2;
+        pos = next;
     }
     false
 }
@@ -1681,6 +1724,9 @@ fn perform_http_exchange_ex<S: Read + Write>(
     let mut ttfb_ms: Option<u64> = None;
 
     let header_end = loop {
+        if started.elapsed() > MAX_EXCHANGE_DURATION {
+            return Err(io::Error::new(io::ErrorKind::TimedOut, "HTTP response too slow"));
+        }
         match stream.read(&mut buf) {
             Ok(0) => {
                 return Err(io::Error::new(
@@ -1748,7 +1794,10 @@ fn perform_http_exchange_ex<S: Read + Write>(
 
     let body_start = header_end + 4;
     let mut body_raw = raw[body_start..].to_vec();
-    let should_read_body = if allow_keep_alive {
+    let is_head = request.starts_with(b"HEAD ");
+    let should_read_body = if is_head {
+        false
+    } else if allow_keep_alive {
         content_length.is_some() || is_chunked || matches!(status_code, 200..=299)
     } else {
         matches!(status_code, 200..=299)
@@ -1760,7 +1809,8 @@ fn perform_http_exchange_ex<S: Read + Write>(
 
     if should_read_body && body_raw.len() < read_target {
         while body_raw.len() < read_target {
-            if STOP_FLAG.load(Ordering::SeqCst) {
+            if STOP_FLAG.load(Ordering::SeqCst) || started.elapsed() > MAX_EXCHANGE_DURATION {
+                server_wants_close = true;
                 break;
             }
             if is_chunked && has_complete_chunked_body(&body_raw) {
@@ -1790,6 +1840,7 @@ fn perform_http_exchange_ex<S: Read + Write>(
     }
 
     let framed_complete = match (content_length, is_chunked) {
+        _ if is_head => body_raw.is_empty(),
         (Some(cl), false) => cl <= max_body_bytes && body_raw.len() == cl,
         (_, true) => has_complete_chunked_body(&body_raw),
         (None, false) => matches!(status_code, 204 | 304) && body_raw.is_empty(),
@@ -1834,7 +1885,7 @@ fn decode_chunked(input: &[u8]) -> Vec<u8> {
             break;
         }
         pos += rel_end + 2;
-        let end = (pos + chunk_len).min(input.len());
+        let end = pos.saturating_add(chunk_len).min(input.len());
         out.extend_from_slice(&input[pos..end]);
         pos = end;
         if input.get(pos..pos + 2) == Some(b"\r\n") {
@@ -2381,11 +2432,25 @@ fn effective_interval_sec(cfg: &Config) -> u64 {
     let base = cfg.interval_sec.clamp(3, 600);
     if cfg.screen_interactive || !cfg.screen_off_backoff {
         base
-    } else if cfg.mode == 3 && is_hutch_target(&cfg.custom_target) {
-        base.max(HUTCH_SCREEN_OFF_INTERVAL_SEC).min(600)
     } else {
-        (base * 3).max(60).min(600)
+        base.max(SCREEN_OFF_INTERVAL_SEC)
     }
+}
+
+/// Time between two pulses. Repeated failures back off exponentially so a dead network or
+/// server does not keep the modem awake.
+fn next_pulse_delay(cfg: &Config, consecutive_failures: u32) -> Duration {
+    let interval = effective_interval_sec(cfg);
+    if consecutive_failures == 0 {
+        return Duration::from_secs(interval);
+    }
+    let (first, cap) = if !cfg.screen_interactive && cfg.screen_off_backoff {
+        (15u64, interval.max(600))
+    } else {
+        (4u64, interval.max(60))
+    };
+    let exponent = (consecutive_failures - 1).min(10);
+    Duration::from_secs((first << exponent).min(cap))
 }
 
 struct SleepWatcher {
@@ -2574,11 +2639,11 @@ impl SleepWatcher {
         &self,
         config_path: &str,
         baseline: &Config,
-        seconds: u64,
+        wait: Duration,
         wake_on_netlink: bool,
     ) {
         let infinite_standby = wake_on_netlink && self.netlink_fd >= 0 && self.inotify_fd >= 0;
-        let deadline = Instant::now() + Duration::from_secs(seconds);
+        let deadline = Instant::now() + wait;
         while !STOP_FLAG.load(Ordering::SeqCst) {
             let wait_ms: libc::c_int = if infinite_standby {
                 // True 0-wakeup standby on Wi-Fi / no cellular until signal, config write, or netlink event.
@@ -2588,7 +2653,7 @@ impl SleepWatcher {
                 if now >= deadline {
                     break;
                 }
-                let remaining_ms = deadline.duration_since(now).as_millis();
+                let remaining_ms = deadline.duration_since(now).as_millis() + 1;
                 if self.inotify_fd >= 0 {
                     remaining_ms.min(i32::MAX as u128) as libc::c_int
                 } else {
@@ -2782,6 +2847,8 @@ fn main() {
     let mut pulse_client = ReusablePulseClient::new();
     let mut last_cell_bytes: Option<u64> = read_cellular_total_bytes();
     let mut force_next_pulse = true;
+    let mut last_attempt = Instant::now();
+    let mut consecutive_failures = 0u32;
     let mut last_standby_net = String::new();
 
     status.push_log("Rust Keep-Alive daemon started".to_string());
@@ -2803,6 +2870,7 @@ fn main() {
                 last_resolve = None;
                 pulse_client.clear();
                 force_next_pulse = true;
+                consecutive_failures = 0;
             }
         }
 
@@ -2816,6 +2884,7 @@ fn main() {
             pulse_client.clear();
             last_cell_bytes = None;
             force_next_pulse = true;
+            consecutive_failures = 0;
             if last_standby_net != net_label || status.method != "Rust Standby" {
                 last_standby_net = net_label.to_string();
                 status.running = true;
@@ -2826,10 +2895,24 @@ fn main() {
                 write_atomic(&status_path, &status.to_json());
             }
             let standby_sec = if cfg.screen_interactive { 30 } else { 60 };
-            watcher.sleep_until_change(&config_path, &cfg, standby_sec, true);
+            watcher.sleep_until_change(&config_path, &cfg, Duration::from_secs(standby_sec), true);
             continue;
         }
         last_standby_net.clear();
+
+        // Screen toggles and other config writes also end the sleep: only pulse once one is due.
+        let forced = force_next_pulse;
+        if !forced {
+            let wait = next_pulse_delay(&cfg, consecutive_failures);
+            let remaining = wait.saturating_sub(last_attempt.elapsed());
+            if !remaining.is_zero() {
+                watcher.sleep_until_change(&config_path, &cfg, remaining, false);
+                continue;
+            }
+        }
+        force_next_pulse = false;
+        last_attempt = Instant::now();
+
         let primary_iface = cell_candidates
             .first()
             .map(|c| c.name.clone())
@@ -2851,7 +2934,7 @@ fn main() {
         }
 
         // Skip redundant keep-alive pulses when real cellular traffic already kept the bearer warm.
-        if !force_next_pulse && !cell_candidates.is_empty() {
+        if !forced && consecutive_failures == 0 && !cell_candidates.is_empty() {
             let curr_cell_bytes = read_cellular_total_bytes();
             if should_skip_pulse_for_active_traffic(
                 last_cell_bytes,
@@ -2864,7 +2947,6 @@ fn main() {
                     status.error.clear();
                     write_atomic(&status_path, &status.to_json());
                 }
-                watcher.sleep_until_change(&config_path, &cfg, effective_interval, false);
                 continue;
             }
         }
@@ -2885,7 +2967,8 @@ fn main() {
             status.error = String::from("No live Speedtest/Fast.com servers found");
             status.method = String::from("Rust No Endpoints");
             write_atomic(&status_path, &status.to_json());
-            watcher.sleep_until_change(&config_path, &cfg, 12, false);
+            consecutive_failures = consecutive_failures.saturating_add(1);
+            last_attempt = Instant::now();
             continue;
         };
 
@@ -2895,7 +2978,6 @@ fn main() {
             "HTTP"
         };
 
-        force_next_pulse = false;
         match pulse_client.execute(&ep, cfg.pulse_bytes, reuse_socket, &tls_config, &cell_candidates) {
             Ok((rtt_ms, bytes, mbps, code, used_iface, reused)) => {
                 status.ping_count += 1;
@@ -2925,7 +3007,7 @@ fn main() {
                 ));
                 write_atomic(&status_path, &status.to_json());
                 last_cell_bytes = read_cellular_total_bytes();
-                watcher.sleep_until_change(&config_path, &cfg, effective_interval, false);
+                consecutive_failures = 0;
             }
             Err(err) => {
                 status.active_host = ep.display_host.clone();
@@ -2946,14 +3028,10 @@ fn main() {
                 }
                 write_atomic(&status_path, &status.to_json());
                 last_cell_bytes = read_cellular_total_bytes();
-                let retry_sec = if !cfg.screen_interactive && cfg.screen_off_backoff {
-                    15
-                } else {
-                    4
-                };
-                watcher.sleep_until_change(&config_path, &cfg, retry_sec, false);
+                consecutive_failures = consecutive_failures.saturating_add(1);
             }
         }
+        last_attempt = Instant::now();
     }
 
     status.running = false;
@@ -2981,7 +3059,7 @@ mod tests {
         assert!(cfg.screen_off_backoff);
         assert!(!cfg.screen_interactive);
         assert_eq!(cfg.pulse_nonce, 42);
-        assert_eq!(effective_interval_sec(&cfg), 60);
+        assert_eq!(effective_interval_sec(&cfg), 300);
     }
 
     #[test]
@@ -3014,7 +3092,7 @@ mod tests {
 
         cfg.mode = 0;
         cfg.interval_sec = 5;
-        assert_eq!(effective_interval_sec(&cfg), 60);
+        assert_eq!(effective_interval_sec(&cfg), 300);
     }
 
     #[test]
@@ -3252,6 +3330,7 @@ ccmni1: 2000 5 0 0 0 0 0 0 1000 5 0 0 0 0 0 0
                 last_used: Instant::now(),
                 stream: PulseStream::Plain(tcp),
             }),
+            head_rejected_url: None,
         };
         let tls = build_tls_config();
         let ep = Endpoint {
@@ -3268,5 +3347,130 @@ ccmni1: 2000 5 0 0 0 0 0 0 1000 5 0 0 0 0 0 0
         assert_eq!(r2.1, 2);
         assert!(client.slot.is_some());
         server.join().unwrap();
+    }
+
+    #[test]
+    fn malformed_chunk_sizes_do_not_overflow() {
+        let huge = b"ffffffffffffffff\r\nhello\r\n0\r\n\r\n";
+        assert!(!has_complete_chunked_body(huge));
+        assert!(decode_chunked(huge).len() <= huge.len());
+        let after_valid = b"2\r\nok\r\nfffffffffffffffe\r\nx";
+        assert!(!has_complete_chunked_body(after_valid));
+        assert!(decode_chunked(after_valid).starts_with(b"ok"));
+    }
+
+    #[test]
+    fn parse_url_accepts_non_ascii_input_without_panicking() {
+        assert!(parse_url("abcdef\u{0DBD}\u{0D82}\u{0D9A}\u{0DCF}").is_none());
+        assert!(parse_url("abcde\u{1F600}\u{1F600}").is_none());
+        assert!(!is_hutch_target("abcdef\u{0DBD}\u{0D82}\u{0D9A}\u{0DCF}"));
+        assert_eq!(parse_url("HTTPS://Example.test/x").unwrap().scheme, "https");
+    }
+
+    #[test]
+    fn failures_back_off_exponentially_and_reset_to_interval() {
+        let mut cfg = Config {
+            interval_sec: 15,
+            ..Config::default()
+        };
+        let secs = |cfg: &Config, n: u32| next_pulse_delay(cfg, n).as_secs();
+        assert_eq!(secs(&cfg, 0), 15);
+        assert_eq!(
+            (1..=6).map(|n| secs(&cfg, n)).collect::<Vec<_>>(),
+            [4, 8, 16, 32, 60, 60]
+        );
+        assert_eq!(secs(&cfg, u32::MAX), 60);
+        cfg.interval_sec = 120;
+        assert_eq!(secs(&cfg, 20), 120);
+        cfg.screen_interactive = false;
+        assert_eq!(secs(&cfg, 0), 300);
+        assert_eq!(secs(&cfg, 1), 15);
+        assert_eq!(secs(&cfg, 20), 600);
+    }
+
+    /// Serves `responses` over one keep-alive connection and returns the request methods seen.
+    fn serve_once(
+        responses: Vec<&'static [u8]>,
+    ) -> (u16, std::thread::JoinHandle<Vec<String>>) {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut buf = [0u8; 4096];
+            let mut methods = Vec::new();
+            for response in responses {
+                let n = stream.read(&mut buf).unwrap();
+                let text = String::from_utf8_lossy(&buf[..n]).to_string();
+                methods.push(text.split(' ').next().unwrap().to_string());
+                stream.write_all(response).unwrap();
+            }
+            methods
+        });
+        (port, server)
+    }
+
+    fn client_connected_to(port: u16) -> (ReusablePulseClient, Endpoint) {
+        let client = ReusablePulseClient {
+            slot: Some(CachedPulseConn {
+                scheme: String::from("http"),
+                host: String::from("example.test"),
+                port,
+                used_iface: String::from("lo"),
+                last_used: Instant::now(),
+                stream: PulseStream::Plain(TcpStream::connect(("127.0.0.1", port)).unwrap()),
+            }),
+            head_rejected_url: None,
+        };
+        let ep = Endpoint {
+            url: format!("http://example.test:{}/", port),
+            display_host: String::from("example.test"),
+            source: "Custom",
+        };
+        (client, ep)
+    }
+
+    #[test]
+    fn small_custom_pulse_uses_head_and_reuses_socket_despite_large_page_or_redirect() {
+        let (port, server) = serve_once(vec![
+            b"HTTP/1.1 200 OK\r\nContent-Length: 900000\r\n\r\n",
+            b"HTTP/1.1 302 Found\r\nLocation: /login\r\nContent-Length: 0\r\n\r\n",
+        ]);
+        let (mut client, ep) = client_connected_to(port);
+        let tls = build_tls_config();
+        for expected in [200, 302] {
+            let r = client.execute(&ep, 1024, true, &tls, &[]).unwrap();
+            assert_eq!(r.3, expected);
+            assert!(r.5);
+        }
+        assert_eq!(server.join().unwrap(), ["HEAD", "HEAD"]);
+    }
+
+    #[test]
+    fn falls_back_to_get_once_a_custom_target_refuses_head() {
+        let (port, server) = serve_once(vec![
+            b"HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\n\r\n",
+            b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok",
+            b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok",
+        ]);
+        let (mut client, ep) = client_connected_to(port);
+        let tls = build_tls_config();
+        for _ in 0..2 {
+            assert_eq!(client.execute(&ep, 1024, true, &tls, &[]).unwrap().3, 200);
+        }
+        assert_eq!(server.join().unwrap(), ["HEAD", "GET", "GET"]);
+    }
+
+    #[test]
+    fn write_atomic_replaces_a_planted_symlink_instead_of_following_it() {
+        let dir = env::temp_dir().join(format!("keepalive-test-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let victim = dir.join("victim");
+        fs::write(&victim, "untouched").unwrap();
+        let target = dir.join("status.json");
+        std::os::unix::fs::symlink(&victim, dir.join("status.json.tmp")).unwrap();
+        write_atomic(target.to_str().unwrap(), "{}");
+        assert_eq!(fs::read_to_string(&victim).unwrap(), "untouched");
+        assert_eq!(fs::read_to_string(&target).unwrap(), "{}");
+        fs::remove_dir_all(&dir).unwrap();
     }
 }
