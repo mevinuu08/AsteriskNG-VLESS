@@ -15,7 +15,8 @@ import app.modes.RunModeTproxy
 import app.modes.supportsAppListEnhancement
 import app.modes.isRootRunMode
 import engine.proxy.DefaultRootSocks5Port
-import engine.root.RootModeEngine
+import engine.root.config.RootBpf2SocksDefaultBridgePort
+import engine.root.mode.DefaultTproxyPort
 import engine.vpn.VpnDefaults
 import engine.xray.DefaultDirectDnsDomains
 import engine.xray.DefaultFragmentInterval
@@ -131,7 +132,7 @@ data class AppState(
     val enableDnsValidateRegion: Boolean = true,
     val dnsHosts: List<String> = emptyList(),
 
-    val transparentProxyPort: String = RootModeEngine.DefaultTproxyPort.toString(),
+    val transparentProxyPort: String = DefaultTproxyPort.toString(),
     val enableRootBootScript: Boolean = false,
     val enableAppListEnhancement: Boolean = false,
     val enableRootEbpfRules: Boolean = false,
@@ -150,7 +151,7 @@ data class AppState(
     val mobileKeepAliveIntervalSeconds: Int = 60,
     val mobileKeepAliveCellularOnly: Boolean = true,
     val mobileKeepAliveScreenOffBackoff: Boolean = true,
-    val bpf2SocksBridgePort: String = RootModeEngine.DefaultBpf2SocksBridgePort.toString(),
+    val bpf2SocksBridgePort: String = RootBpf2SocksDefaultBridgePort.toString(),
     val socks5ProxyPort: String = DefaultRootSocks5Port.toString(),
 
     val serviceControl: ServiceControlSettings = ServiceControlSettings(),

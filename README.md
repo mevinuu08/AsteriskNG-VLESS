@@ -97,6 +97,18 @@ Debug builds carry the application id `org.asterisk.zcc.ang.debug` and a DEV-bad
 
 The Android NDK version is pinned by `ProjectConfig.NDK_VERSION` in [`buildSrc/src/main/kotlin/BuildConfig.kt`](buildSrc/src/main/kotlin/BuildConfig.kt). Install that version through SDK Manager.
 
+### Desktop
+
+`desktop/` is a VLESS client for Windows, macOS and Linux. It shares the server, link and Xray config code with the Android app and runs the official Xray program. While connected it changes the computer's proxy setting, so apps that ignore that setting are not covered.
+
+```sh
+./gradlew :desktop:test :desktop:stage
+pip install -r desktop/packaging/requirements.txt
+python3 desktop/packaging/package.py --mac-signer /path/to/rcodesign
+```
+
+`package.py` needs `jlink` from JDK 25 and `dpkg-deb`, and builds the downloads for every system in `desktop/build/downloads`. Mac builds also need [rcodesign](https://github.com/indygreg/apple-platform-rs/releases). The downloads are not signed by a registered developer, so Windows and macOS warn when they are first opened.
+
 ## License
 
 [GPL-3.0](LICENSE)

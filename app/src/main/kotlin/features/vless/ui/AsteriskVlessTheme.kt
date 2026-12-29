@@ -3,27 +3,15 @@
 
 package features.vless.ui
 
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
-import android.os.Build
-import android.os.PowerManager
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -192,38 +180,3 @@ private fun MiuixColors.with(colors: AsteriskVlessColors): MiuixColors = copy(
     dividerLine = colors.line,
     outline = colors.faint,
 )
-
-@Composable
-fun rememberBatterySaverEnabled(): Boolean {
-    val context = LocalContext.current
-    val powerManager = remember(context) {
-        context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-    }
-    var powerSaveMode by remember(powerManager) {
-        mutableStateOf(powerManager?.isPowerSaveMode == true)
-    }
-    DisposableEffect(context, powerManager) {
-        if (powerManager == null) {
-            return@DisposableEffect onDispose {}
-        }
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(ctx: Context?, intent: Intent?) {
-                powerSaveMode = powerManager.isPowerSaveMode
-            }
-        }
-        val filter = IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("DEPRECATION")
-            context.registerReceiver(receiver, filter)
-        }
-        onDispose {
-            try {
-                context.unregisterReceiver(receiver)
-            } catch (_: IllegalArgumentException) {
-            }
-        }
-    }
-    return powerSaveMode
-}

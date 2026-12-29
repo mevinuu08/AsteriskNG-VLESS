@@ -4,11 +4,8 @@
 package engine.root.config
 
 import features.settings.servicecontrol.ServiceControlSettings
-import engine.network.NetworkLimits
 import engine.proxy.LocalProxyOptions
 import engine.root.daemon.config.AsteriskdConfig
-
-const val RootBpf2SocksDefaultBridgePort = NetworkLimits.PORT_MAX - 3
 
 internal data class RootConfigRuntimePaths(
     val coreExecutablePath: String,

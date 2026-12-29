@@ -3,11 +3,8 @@
 
 package engine.xray
 
-import android.content.Context
 import app.AppState
 import app.effectiveFakeDnsEnabled
-import features.logs.androidCoreLogAccessFile
-import features.logs.androidCoreLogErrorFile
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -78,13 +75,6 @@ internal fun AppState.xraySniffing(): JsonObject = buildJsonObject {
         if (effectiveFakeDnsEnabled) add(JsonPrimitive("fakedns"))
     })
     put("routeOnly", enableSniffingRouteOnly)
-}
-
-internal fun Context.prepareXrayCoreLogPaths(): XrayCoreLogPaths {
-    return XrayCoreLogPaths(
-        accessLogPath = androidCoreLogAccessFile().absolutePath,
-        errorLogPath = androidCoreLogErrorFile().absolutePath,
-    )
 }
 
 internal fun XrayCoreLogPaths.logDirectoryPath(): String {

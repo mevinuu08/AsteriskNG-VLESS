@@ -11,7 +11,8 @@ import engine.network.findAvailableTcpPort
 import engine.network.isTcpPortAvailable
 import engine.network.NetworkDefaults
 import engine.network.toPortOrNull
-import engine.root.RootModeEngine
+import engine.root.config.RootBpf2SocksDefaultBridgePort
+import engine.root.mode.DefaultTproxyPort
 import engine.vpn.VpnDefaults
 import engine.xray.XrayProtocols
 import engine.xray.usesCustomInbounds
@@ -124,11 +125,11 @@ private fun AppState.localProxyListenAddress(): String {
 private fun AppState.localProxyExcludedPorts(): Set<Int> {
     return buildSet {
         if (runMode == RunModeTproxy) {
-            add(transparentProxyPort.toPortOrNull() ?: RootModeEngine.DefaultTproxyPort)
+            add(transparentProxyPort.toPortOrNull() ?: DefaultTproxyPort)
         }
         flowMetadataPort()?.let(::add)
         if (runMode == RunModeBpf2Socks) {
-            add(bpf2SocksBridgePort.toPortOrNull() ?: RootModeEngine.DefaultBpf2SocksBridgePort)
+            add(bpf2SocksBridgePort.toPortOrNull() ?: RootBpf2SocksDefaultBridgePort)
         }
     }
 }

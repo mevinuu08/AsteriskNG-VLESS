@@ -5,7 +5,6 @@ package engine.root.mode
 
 import app.AppState
 import app.rootIpv6DataPathEnabled
-import engine.network.NetworkLimits
 import engine.network.toPortOrNull
 import engine.root.config.RootConfigBuildContext
 import engine.root.config.RootModeStartConfig
@@ -39,8 +38,6 @@ internal fun RootConfigBuildContext.buildTproxyStartConfig(): RootModeStartConfi
         ),
     )
 }
-
-internal const val DefaultTproxyPort = NetworkLimits.PORT_MAX
 
 internal fun buildTproxyTunnelInbound(
     appState: AppState,
