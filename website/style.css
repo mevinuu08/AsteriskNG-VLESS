@@ -118,6 +118,10 @@ details p { color: var(--soft); padding: 0 2.5rem 1.3rem 0; }
 footer { margin-top: clamp(4rem, 9vw, 7rem); background: var(--green); }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 3rem; padding-block: 2.4rem; font-size: .98rem; }
 .foot a { color: var(--ink); }
+.foot .maker { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; background: var(--card); padding: .8rem 1.2rem; border-radius: 18px; text-decoration: none; font-size: 1.05rem; }
+.maker:hover { box-shadow: 0 0 0 2px var(--link); }
+.maker img { width: 12.5rem; }
+.foot p { align-self: center; }
 .foot p + p { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; }
 
 @media (max-width: 56rem) {

@@ -65,7 +65,8 @@
     "source": "Source code",
     "report": "Report a problem",
     "team_h": "Team",
-    "team_ai": "AI assistant"
+    "team_ai": "AI assistant",
+    "project_by": "A project by"
   },
   "zh-CN": {
     "title": "AsteriskNG：手机和电脑都能用的 VLESS 客户端",
@@ -133,7 +134,8 @@
     "source": "源代码",
     "report": "报告问题",
     "team_h": "团队",
-    "team_ai": "AI 助手"
+    "team_ai": "AI 助手",
+    "project_by": "项目团队"
   },
   "ru": {
     "title": "AsteriskNG: VLESS для телефона и компьютера",
@@ -201,7 +203,8 @@
     "source": "Исходный код",
     "report": "Сообщить о проблеме",
     "team_h": "Команда",
-    "team_ai": "ИИ-помощник"
+    "team_ai": "ИИ-помощник",
+    "project_by": "Проект"
   },
   "vi": {
     "title": "AsteriskNG: VLESS cho điện thoại và máy tính",
@@ -269,6 +272,7 @@
     "source": "Mã nguồn",
     "report": "Báo lỗi",
     "team_h": "Nhóm phát triển",
-    "team_ai": "Trợ lý AI"
+    "team_ai": "Trợ lý AI",
+    "project_by": "Dự án của"
   }
 }
