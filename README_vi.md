@@ -7,7 +7,7 @@
 
 <br><br>
 
-Ứng dụng VLESS cho Android, Windows, macOS và Linux.<br>Chạy trên Xray, dùng được trên Android có hoặc không có root.
+Ứng dụng VLESS cho Android, Windows, macOS và Linux.<br>Chạy trên Xray, dùng được trên Android có hoặc không có root.<br>Lựa chọn miễn phí thay cho NetMod và các ứng dụng V2Ray như v2rayNG, dành cho máy chủ VLESS.
 
 <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-android-arm64.apk"><img src="docs/images/get-android.webp" width="160" alt="Tải cho Android"></a>
 <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-windows-x64.zip"><img src="docs/images/get-windows.webp" width="160" alt="Tải cho Windows"></a>

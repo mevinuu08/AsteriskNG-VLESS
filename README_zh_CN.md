@@ -7,7 +7,7 @@
 
 <br><br>
 
-适用于 Android、Windows、macOS 和 Linux 的 VLESS 客户端。<br>基于 Xray，在 Android 上有无 root 均可使用。
+适用于 Android、Windows、macOS 和 Linux 的 VLESS 客户端。<br>基于 Xray，在 Android 上有无 root 均可使用。<br>如果你使用 VLESS 服务器，它可以免费替代 NetMod 和 v2rayNG 等 V2Ray 应用。
 
 <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-android-arm64.apk"><img src="docs/images/get-android.webp" width="160" alt="下载 Android"></a>
 <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-windows-x64.zip"><img src="docs/images/get-windows.webp" width="160" alt="下载 Windows"></a>

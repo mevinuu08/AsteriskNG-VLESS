@@ -7,7 +7,7 @@
 
 <br><br>
 
-Клиент VLESS для Android, Windows, macOS и Linux.<br>Работает на Xray, на Android — с root и без него.
+Клиент VLESS для Android, Windows, macOS и Linux.<br>Работает на Xray, на Android — с root и без него.<br>Бесплатная альтернатива NetMod и приложениям V2Ray, таким как v2rayNG, для серверов VLESS.
 
 <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-android-arm64.apk"><img src="docs/images/get-android.webp" width="160" alt="Скачать для Android"></a>
 <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-windows-x64.zip"><img src="docs/images/get-windows.webp" width="160" alt="Скачать для Windows"></a>
