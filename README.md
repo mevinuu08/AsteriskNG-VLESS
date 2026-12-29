@@ -4,6 +4,10 @@ English | [简体中文](README_zh_CN.md) | [Русский](README_ru.md) | [Ti
 
 Android Xray GUI client.
 
+## Download
+
+Get the app for Android, Windows, macOS and Linux from [Releases](https://github.com/mevinuu08/AsteriskNG-VLESS/releases). The Android app works with or without root.
+
 ## Google Play
 
 AsteriskNG is now available for testing on Google Play. [Join the test group](https://groups.google.com/g/asterisk4magisk) first, then [sign up on Google Play](https://play.google.com/apps/testing/org.asterisk.zcc.ang).
@@ -16,7 +20,7 @@ AsteriskNG is now available for testing on Google Play. [Join the test group](ht
 
 ### VPN Service
 
-- Works without root permission.
+- Works without root permission. New installs start in this mode.
 - Uses Android `VpnService`.
 
 ### TPROXY(ROOT)

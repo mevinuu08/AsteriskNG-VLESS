@@ -179,7 +179,7 @@ fun VlessAppsScreen(
                     pkg = pkg,
                     iconSizePx = iconSizePx,
                     checked = selectionKey in selectedKeySet,
-                    isOtherVpn = pkg.packageName in bypassSet,
+                    isOtherVpn = state.isRootMode && pkg.packageName in bypassSet,
                     onCheckedChange = { checked ->
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         controller.toggleAppSplitKey(

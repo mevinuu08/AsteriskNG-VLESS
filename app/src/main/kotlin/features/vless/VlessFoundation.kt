@@ -10,7 +10,6 @@ import app.modes.RunModeBpf2Socks
 import app.modes.RunModeTproxy
 import app.modes.RunModeTun2Socks
 import app.modes.RunModeVpnService
-import app.modes.isRootRunMode
 import features.proxy.server.model.ProxyServer
 import features.proxy.server.model.ProxyServerConstants
 import features.proxy.server.model.VLESS
@@ -101,9 +100,7 @@ internal fun AppState.withRootVlessLowBatteryProfile(
     coexistWithNormalVpn: Boolean = true,
     fullSpeedGlobalRouting: Boolean = false,
 ): AppState {
-    val targetRunMode = if (runMode.isRootRunMode()) runMode else RunModeTproxy
     val updated = copy(
-        runMode = targetRunMode,
         enableRootDeepSleep = true,
         enableTrafficStatsNotification = false,
         enableMux = false,

@@ -4,8 +4,10 @@
 package features.vless
 
 import android.net.TrafficStats
+import android.os.Build
 import com.topjohnwu.superuser.Shell
 import java.io.File
+import java.net.NetworkInterface
 
 internal object PhysicalThroughputSampler {
     private val ExcludedPrefixes = listOf(
@@ -104,7 +106,7 @@ internal object PhysicalThroughputSampler {
             hasActiveVpn = hasActiveVpn,
             isWifiActive = isWifiActive,
             procNetDevRxBytes = {
-                readProcNetDevDirect()?.let(::parseProcNetDevRxBytes)
+                (readProcNetDevDirect() ?: readTrafficStatsCounters())?.let(::parseProcNetDevRxBytes)
                     ?: if (hasActiveVpn && isWifiActive && isRootMode) {
                         readProcNetDevViaRoot()?.let(::parseProcNetDevRxBytes)
                     } else {
@@ -114,6 +116,31 @@ internal object PhysicalThroughputSampler {
             mobileRxBytes = { TrafficStats.getMobileRxBytes() },
             totalRxBytes = { TrafficStats.getTotalRxBytes() },
         )
+    }
+
+    /**
+     * The same counters without root, in `/proc/net/dev` layout. Android hides that file from apps
+     * but lets them ask for the totals of one interface from Android 12.
+     */
+    fun readTrafficStatsCounters(): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        return runCatching {
+            NetworkInterface.getNetworkInterfaces()?.toList().orEmpty().map(NetworkInterface::getName)
+        }.getOrNull()?.let { names ->
+            formatInterfaceCounters(names, TrafficStats::getRxBytes, TrafficStats::getTxBytes)
+        }
+    }
+
+    fun formatInterfaceCounters(
+        interfaceNames: List<String>,
+        rxBytes: (String) -> Long,
+        txBytes: (String) -> Long,
+    ): String? {
+        return interfaceNames.filter(::isPhysicalWanInterface).mapNotNull { name ->
+            val rx = rxBytes(name)
+            val tx = txBytes(name)
+            if (rx < 0L || tx < 0L) null else "$name: $rx 0 0 0 0 0 0 0 $tx"
+        }.takeIf(List<String>::isNotEmpty)?.joinToString("\n")
     }
 
     private fun readProcNetDevDirect(): String? {

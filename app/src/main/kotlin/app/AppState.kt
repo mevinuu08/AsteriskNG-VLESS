@@ -11,7 +11,7 @@ import app.modes.LanguageModeSystem
 import app.modes.ProxyAppListModeGlobal
 import app.modes.ProxyServerListLayoutAuto
 import app.modes.ProxyServerListSortDefault
-import app.modes.RunModeTproxy
+import app.modes.RunModeVpnService
 import app.modes.supportsAppListEnhancement
 import app.modes.isRootRunMode
 import engine.proxy.DefaultRootSocks5Port
@@ -53,7 +53,7 @@ data class AppState(
     val enableAllProxyGroup: Boolean = false,
     val enableDeletionConfirmation: Boolean = true,
 
-    val runMode: Int = RunModeTproxy,
+    val runMode: Int = RunModeVpnService,
     val enableResolveProxyServerDomain: Boolean = false,
 
     val enableVpnLocalDns: Boolean = true,

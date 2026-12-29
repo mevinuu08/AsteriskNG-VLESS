@@ -6,7 +6,6 @@ package features.vless
 import app.AppState
 import app.ProxyServerState
 import app.modes.RunModeBpf2Socks
-import app.modes.RunModeTproxy
 import app.modes.RunModeVpnService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,10 +15,10 @@ import org.junit.Test
 
 class VlessFoundationTest {
     @Test
-    fun appStateDefaults_prioritizeRootLowBatteryAndNormalVpnCoexistence() {
+    fun appStateDefaults_workWithoutRootAndSaveBattery() {
         val state = AppState()
 
-        assertEquals(RunModeTproxy, state.runMode)
+        assertEquals(RunModeVpnService, state.runMode)
         assertTrue(state.enableRootDeepSleep)
         assertTrue(state.enableNormalVpnCoexistence)
         assertFalse(state.enableTrafficStatsNotification)
@@ -58,7 +57,7 @@ class VlessFoundationTest {
     }
 
     @Test
-    fun withRootVlessLowBatteryProfile_configuresFullSpeedRootMode() {
+    fun withRootVlessLowBatteryProfile_configuresFullSpeedAndKeepsVpnMode() {
         val base = AppState(
             runMode = RunModeVpnService,
             enableRootDeepSleep = false,
@@ -73,7 +72,7 @@ class VlessFoundationTest {
             fullSpeedGlobalRouting = true,
         )
 
-        assertEquals(RunModeTproxy, tuned.runMode)
+        assertEquals(RunModeVpnService, tuned.runMode)
         assertTrue(tuned.enableRootDeepSleep)
         assertFalse(tuned.enableTrafficStatsNotification)
         assertFalse(tuned.enableMux)

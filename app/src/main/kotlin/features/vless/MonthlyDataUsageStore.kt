@@ -53,6 +53,7 @@ internal object MonthlyDataUsageStore {
     private const val KeyLastWifiRx = "last_wifi_rx"
     private const val KeyLastWifiTx = "last_wifi_tx"
     private const val KeyUpdatedAt = "updated_at_ms"
+    private const val KeySource = "counter_source"
 
     private val MobilePrefixes = listOf("rmnet", "ccmni", "pdp", "seth", "wwan")
     private val WifiPrefixes = listOf("wlan", "eth")
@@ -192,7 +193,7 @@ internal object MonthlyDataUsageStore {
         )
     }
 
-    private fun save(context: Context, snapshot: MonthlyDataUsageSnapshot) {
+    private fun save(context: Context, snapshot: MonthlyDataUsageSnapshot, source: String?) {
         prefs(context).edit()
             .putString(KeyYearMonth, snapshot.yearMonth)
             .putLong(KeyMobileRx, snapshot.mobileRxBytes)
@@ -204,6 +205,7 @@ internal object MonthlyDataUsageStore {
             .putLong(KeyLastWifiRx, snapshot.lastCounterWifiRx)
             .putLong(KeyLastWifiTx, snapshot.lastCounterWifiTx)
             .putLong(KeyUpdatedAt, snapshot.updatedAtEpochMs)
+            .putString(KeySource, source)
             .apply()
     }
 
@@ -212,10 +214,11 @@ internal object MonthlyDataUsageStore {
         val now = System.currentTimeMillis()
         val ym = currentYearMonth(now)
         val previous = load(context, ym)
-        val raw = readProcNetDev(allowRootFallback) ?: return previous
-        val counters = parseProcNetDevCounters(raw) ?: return previous
-        val next = accumulateDelta(previous, counters, ym, now)
-        save(context, next)
+        val reading = readCounters(allowRootFallback) ?: return previous
+        // Two sources don't count exactly alike, so a difference between them isn't traffic.
+        val sameSource = prefs(context).getString(KeySource, null) == reading.source
+        val next = accumulateDelta(if (sameSource) previous else previous.withoutBaseline(), reading.counters, ym, now)
+        save(context, next, reading.source)
         return next
     }
 
@@ -223,7 +226,8 @@ internal object MonthlyDataUsageStore {
     fun resetCurrentMonth(context: Context, allowRootFallback: Boolean = true): MonthlyDataUsageSnapshot {
         val now = System.currentTimeMillis()
         val ym = currentYearMonth(now)
-        val counters = readProcNetDev(allowRootFallback)?.let(::parseProcNetDevCounters)
+        val reading = readCounters(allowRootFallback)
+        val counters = reading?.counters
         val fresh = MonthlyDataUsageSnapshot(
             yearMonth = ym,
             lastCounterMobileRx = counters?.mobileRx ?: -1L,
@@ -232,17 +236,33 @@ internal object MonthlyDataUsageStore {
             lastCounterWifiTx = counters?.wifiTx ?: -1L,
             updatedAtEpochMs = now,
         )
-        save(context, fresh)
+        save(context, fresh, reading?.source)
         return fresh
     }
 
-    private fun readProcNetDev(allowRootFallback: Boolean): String? {
-        val direct = runCatching {
-            val f = File("/proc/net/dev")
-            if (f.canRead()) f.readText() else null
-        }.getOrNull()
-        if (!direct.isNullOrBlank()) return direct
-        if (!allowRootFallback) return null
+    internal fun MonthlyDataUsageSnapshot.withoutBaseline(): MonthlyDataUsageSnapshot = copy(
+        lastCounterMobileRx = -1L,
+        lastCounterMobileTx = -1L,
+        lastCounterWifiRx = -1L,
+        lastCounterWifiTx = -1L,
+    )
+
+    private class Reading(val source: String, val counters: ProcNetDevCounters)
+
+    private fun readCounters(allowRootFallback: Boolean): Reading? {
+        fun reading(source: String, text: String?): Reading? =
+            text?.let(::parseProcNetDevCounters)?.let { Reading(source, it) }
+        return reading("proc", readProcNetDevDirect())
+            ?: reading("stats", PhysicalThroughputSampler.readTrafficStatsCounters())
+            ?: if (allowRootFallback) reading("root", readProcNetDevViaRoot()) else null
+    }
+
+    private fun readProcNetDevDirect(): String? = runCatching {
+        val f = File("/proc/net/dev")
+        if (f.canRead()) f.readText() else null
+    }.getOrNull()
+
+    private fun readProcNetDevViaRoot(): String? {
         return runCatching {
             val shell = Shell.getCachedShell() ?: return@runCatching null
             if (!shell.isRoot) return@runCatching null

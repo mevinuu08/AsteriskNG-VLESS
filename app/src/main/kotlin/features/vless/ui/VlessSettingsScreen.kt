@@ -95,7 +95,8 @@ fun VlessSettingsScreen(
     var showLocalProxySheet by remember { mutableStateOf(false) }
     var localProxyDraft by remember { mutableStateOf(LocalProxySettingsDraft()) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(state.isRootMode) {
+        if (!state.isRootMode) return@LaunchedEffect
         controller.checkRootStatus()
         controller.refreshNormalVpnStatus()
         controller.refreshLowLatencyTcpStatus()
@@ -134,7 +135,7 @@ fun VlessSettingsScreen(
             ),
     ) {
         ScreenTitle(text = "Settings")
-        if (state.rootAvailable == false) {
+        if (state.isRootMode && state.rootAvailable == false) {
             ListRow(
                 title = "No root access",
                 detail = "Allow Asterisk in your root manager, then check again.",
@@ -147,35 +148,43 @@ fun VlessSettingsScreen(
         SectionTitle("Mode", modifier = Modifier.padding(top = 0.dp))
         Column(modifier = Modifier.selectableGroup()) {
             ChoiceRow(
+                title = "VPN",
+                detail = "Doesn't need root. Choose this if you aren't sure.",
+                selected = state.transportMode == RootTransportMode.VpnService,
+                onClick = { switchMode(RootTransportMode.VpnService) },
+            )
+            ChoiceRow(
                 title = "TPROXY",
-                detail = "Recommended. Uses the least battery.",
+                detail = "Needs root. Uses the least battery.",
                 selected = state.transportMode == RootTransportMode.Tproxy,
                 onClick = { switchMode(RootTransportMode.Tproxy) },
             )
             ChoiceRow(
                 title = "BPF2SOCKS",
-                detail = "Needs a kernel with eBPF support.",
+                detail = "Needs root and a kernel with eBPF support.",
                 selected = state.transportMode == RootTransportMode.Bpf2Socks,
                 onClick = { switchMode(RootTransportMode.Bpf2Socks) },
             )
             ChoiceRow(
                 title = "TUN2SOCKS",
-                detail = "Try this if the other two don't work on your phone.",
+                detail = "Needs root. Try it if the other root modes don't work.",
                 selected = state.transportMode == RootTransportMode.Tun2Socks,
                 onClick = { switchMode(RootTransportMode.Tun2Socks) },
             )
         }
 
         SectionTitle("Battery and speed")
-        ToggleRow(
-            title = "Pause when the phone is idle",
-            detail = "Experimental. Saves battery, but messages can arrive late. Also turns off live speed and access logs.",
-            checked = state.lowBatteryModeEnabled,
-            onCheckedChange = {
-                tap()
-                controller.setLowBatteryMode(it)
-            },
-        )
+        if (state.isRootMode) {
+            ToggleRow(
+                title = "Pause when the phone is idle",
+                detail = "Experimental. Saves battery, but messages can arrive late. Also turns off live speed and access logs.",
+                checked = state.lowBatteryModeEnabled,
+                onCheckedChange = {
+                    tap()
+                    controller.setLowBatteryMode(it)
+                },
+            )
+        }
         ToggleRow(
             title = "Live speed in the notification",
             detail = "Uses a little more battery.",
@@ -185,37 +194,39 @@ fun VlessSettingsScreen(
                 updateAppState { current -> current.copy(enableTrafficStatsNotification = enabled) }
             },
         )
-        val tcpStatus = state.lowLatencyTcpStatus
-        ToggleRow(
-            title = "Tune the phone's TCP settings",
-            detail = when {
-                tcpStatus.error != null -> "Couldn't apply: ${tcpStatus.error}"
-                state.lowLatencyTcpEnabled && !tcpStatus.bbrSupported -> "On. This kernel doesn't have BBR, so the gain is smaller."
-                state.lowLatencyTcpEnabled -> "On, using ${tcpStatus.congestionControl.ifBlank { "BBR" }}."
-                else -> "Can lower ping on busy networks. Turning it off puts the old values back."
-            },
-            detailColor = if (tcpStatus.error != null) colors.danger else null,
-            checked = state.lowLatencyTcpEnabled,
-            onCheckedChange = { enabled ->
-                tap()
-                scope.launch {
-                    try {
-                        val result = controller.setRootLowLatencyTcp(enabled)
-                        services.tipNotifier.show(
-                            when {
-                                result.error != null -> result.error
-                                enabled -> "TCP settings changed"
-                                else -> "Old TCP settings are back"
-                            },
-                        )
-                    } catch (e: kotlinx.coroutines.CancellationException) {
-                        throw e
-                    } catch (t: Throwable) {
-                        services.tipNotifier.show(t.message ?: "Couldn't change TCP settings")
+        if (state.isRootMode || state.lowLatencyTcpEnabled) {
+            val tcpStatus = state.lowLatencyTcpStatus
+            ToggleRow(
+                title = "Tune the phone's TCP settings",
+                detail = when {
+                    tcpStatus.error != null -> "Couldn't apply: ${tcpStatus.error}"
+                    state.lowLatencyTcpEnabled && !tcpStatus.bbrSupported -> "On. This kernel doesn't have BBR, so the gain is smaller."
+                    state.lowLatencyTcpEnabled -> "On, using ${tcpStatus.congestionControl.ifBlank { "BBR" }}."
+                    else -> "Can lower ping on busy networks. Turning it off puts the old values back."
+                },
+                detailColor = if (tcpStatus.error != null) colors.danger else null,
+                checked = state.lowLatencyTcpEnabled,
+                onCheckedChange = { enabled ->
+                    tap()
+                    scope.launch {
+                        try {
+                            val result = controller.setRootLowLatencyTcp(enabled)
+                            services.tipNotifier.show(
+                                when {
+                                    result.error != null -> result.error
+                                    enabled -> "TCP settings changed"
+                                    else -> "Old TCP settings are back"
+                                },
+                            )
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (t: Throwable) {
+                            services.tipNotifier.show(t.message ?: "Couldn't change TCP settings")
+                        }
                     }
-                }
-            },
-        )
+                },
+            )
+        }
         ToggleRow(
             title = "Read website names",
             detail = "Rules that match websites need this. Turning it off saves some battery.",
@@ -231,34 +242,36 @@ fun VlessSettingsScreen(
             onClick = { confirmPreset = true },
         )
 
-        SectionTitle("Other VPNs")
-        ToggleRow(
-            title = "Work alongside another VPN",
-            detail = if (state.activeNormalVpn.hasActiveNormalVpn) {
-                "${state.activeNormalVpn.interfaceNames.joinToString()} is on now."
-            } else {
-                "WireGuard, Proton and similar apps keep their own connection."
-            },
-            checked = state.normalVpnCoexistenceEnabled,
-            onCheckedChange = {
-                tap()
-                controller.setNormalVpnCoexistence(it)
-            },
-        )
-        ToggleRow(
-            title = "Leave NetMerge alone",
-            detail = if (state.activeNormalVpn.netMergeInstalled) "NetMerge is installed." else "NetMerge isn't installed.",
-            checked = state.netMergeCoexistenceEnabled,
-            onCheckedChange = {
-                tap()
-                controller.setNetMergeCoexistence(it)
-            },
-        )
-        ListRow(
-            title = "VPN apps to leave alone",
-            value = state.normalVpnBypassPackages.size.takeIf { it > 0 }?.toString() ?: "None",
-            onClick = { showBypassPicker = true },
-        )
+        if (state.isRootMode) {
+            SectionTitle("Other VPNs")
+            ToggleRow(
+                title = "Work alongside another VPN",
+                detail = if (state.activeNormalVpn.hasActiveNormalVpn) {
+                    "${state.activeNormalVpn.interfaceNames.joinToString()} is on now."
+                } else {
+                    "WireGuard, Proton and similar apps keep their own connection."
+                },
+                checked = state.normalVpnCoexistenceEnabled,
+                onCheckedChange = {
+                    tap()
+                    controller.setNormalVpnCoexistence(it)
+                },
+            )
+            ToggleRow(
+                title = "Leave NetMerge alone",
+                detail = if (state.activeNormalVpn.netMergeInstalled) "NetMerge is installed." else "NetMerge isn't installed.",
+                checked = state.netMergeCoexistenceEnabled,
+                onCheckedChange = {
+                    tap()
+                    controller.setNetMergeCoexistence(it)
+                },
+            )
+            ListRow(
+                title = "VPN apps to leave alone",
+                value = state.normalVpnBypassPackages.size.takeIf { it > 0 }?.toString() ?: "None",
+                onClick = { showBypassPicker = true },
+            )
+        }
 
         val keepAliveConfig = keepAliveUi.config
         val keepAliveStatus = keepAliveUi.status

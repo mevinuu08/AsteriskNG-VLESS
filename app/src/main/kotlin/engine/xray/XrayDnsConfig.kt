@@ -116,8 +116,8 @@ private fun AppState.xrayProxyDnsServers(
     }
     return listOf(
         tunVpnDns.trim()
-            .takeIf(::isIpv4Address)
-            ?: VpnDefaults.IPV4_DNS,
+            .takeIf { it != VpnDefaults.IPV4_DNS && isIpv4Address(it) }
+            ?: VpnDefaults.PUBLIC_IPV4_DNS,
     )
 }
 

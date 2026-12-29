@@ -154,6 +154,11 @@ internal class VlessRootController(
         )
     }
 
+    /** Asks only while a root mode is chosen, so that VPN mode never opens the root manager's prompt. */
+    suspend fun refreshRootStatus() {
+        if (stateStore.state.value.runMode.isRootRunMode()) checkRootStatus()
+    }
+
     suspend fun checkRootStatus(): Boolean {
         val granted = rootAccess.hasRootAccess()
         rootAvailableState.value = granted
@@ -350,7 +355,6 @@ internal class VlessRootController(
             is SwitchRunModeResult.RootUnavailable -> {
                 rootAvailableState.value = false
                 stateStore.update { state -> state.copy(proxyRunning = result.proxyRunning) }
-                lastErrorState.value = "Root permission required"
             }
 
             is SwitchRunModeResult.StopFailed -> {

@@ -405,7 +405,7 @@
     <string name="settings_run_mode_vpn_service">VPN Service</string>
 
     <!-- VPN -->
-    <string name="error_vpn_permission_denied">VPN permission was not granted. VPN Service cannot be started</string>
+    <string name="error_vpn_permission_denied">Android asks before it starts a VPN. Connect again and choose OK.</string>
     <string name="error_vpn_permission_launcher_missing">VPN permission launcher is not registered</string>
     <string name="error_vpn_start_config_missing">VPN Service start configuration is missing</string>
     <string name="error_vpn_tun_fd_unavailable">VPN TUN file descriptor is unavailable</string>

@@ -58,6 +58,7 @@ import engine.network.toPortOrNull
 import engine.proxy.ProxyServiceResult
 import engine.proxy.latency.ProxyServerLatencyTestMode
 import engine.proxy.latency.ProxyServerLatencyTestResult
+import features.settings.usecase.SwitchRunModeResult
 import features.vless.MonthlyDataUsageSnapshot
 import features.vless.MonthlyDataUsageStore
 import features.vless.PhysicalThroughputSampler
@@ -131,7 +132,7 @@ fun VlessHomeScreen(
     }
 
     LaunchedEffect(Unit) {
-        controller.checkRootStatus()
+        controller.refreshRootStatus()
         controller.refreshNormalVpnStatus()
     }
 
@@ -281,12 +282,19 @@ fun VlessHomeScreen(
             if (state.isRootMode && state.rootAvailable == false) {
                 ListRow(
                     title = "No root access",
-                    detail = "Allow Asterisk in your root manager, then check again.",
+                    detail = "${state.transportMode.label()} needs it. VPN mode works without root.",
                     detailColor = colors.danger,
                 ) {
                     TextAction(
-                        label = "Check again",
-                        onClick = { scope.launch { controller.checkRootStatus() } },
+                        label = "Use VPN mode",
+                        onClick = {
+                            scope.launch {
+                                val result = controller.switchRootMode(RootTransportMode.VpnService)
+                                if (result is SwitchRunModeResult.StopFailed) {
+                                    services.tipNotifier.show(result.error.message ?: "Couldn't switch mode")
+                                }
+                            }
+                        },
                     )
                 }
             }
@@ -389,7 +397,8 @@ fun VlessHomeScreen(
                 },
                 onClick = onNavigateToApps,
             )
-            if (state.activeNormalVpn.hasActiveNormalVpn) {
+            // In VPN mode the tunnel found here is this app's own, and Android allows only one at a time.
+            if (state.isRootMode && state.activeNormalVpn.hasActiveNormalVpn) {
                 ListRow(
                     title = "Another VPN is on",
                     detail = if (state.normalVpnCoexistenceEnabled) {

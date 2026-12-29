@@ -11,7 +11,12 @@ object VpnDefaults {
     const val MTU = 8192
     const val MTU_MIN = 1280
     const val MTU_MAX = 65_535
-    const val IPV4_DNS = "8.8.8.8"
+    // An address inside the tunnel, answered by Xray. With a public resolver such as 8.8.8.8, Android
+    // switches to that resolver's own encrypted DNS over UDP 443, which the default rules block, and
+    // every name lookup then waits for a timeout.
+    const val IPV4_DNS = "172.19.0.2"
+    /** The upstream when no other server is set. Also the [IPV4_DNS] that installs up to 1.5.7 saved. */
+    const val PUBLIC_IPV4_DNS = "8.8.8.8"
     val PROXY_DNS_SERVERS = listOf("https://8.8.8.8/dns-query")
     val DIRECT_DNS_SERVERS = listOf("localhost")
     const val IPV4_CIDR = "172.19.0.1/30"

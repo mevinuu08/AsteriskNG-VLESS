@@ -9,6 +9,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import app.AppState
 import app.withNormalizedConnectionTestSettings
+import engine.vpn.VpnDefaults
 import engine.xray.XrayObservatorySettings
 import app.CustomResourceFileState
 import features.settings.servicecontrol.ServiceControlSchedule
@@ -121,7 +122,9 @@ internal class AppSettingsPreferences(
                 defaults.enableAutoConnect,
             ),
             tunMtu = preferences.getString(KeyTunMtu, defaults.tunMtu) ?: defaults.tunMtu,
-            tunVpnDns = preferences.getString(KeyTunVpnDns, defaults.tunVpnDns) ?: defaults.tunVpnDns,
+            tunVpnDns = preferences.getString(KeyTunVpnDns, null)
+                ?.takeIf { it.trim() != VpnDefaults.PUBLIC_IPV4_DNS }
+                ?: defaults.tunVpnDns,
             tunIpv4Cidr = preferences.getString(KeyTunIpv4Cidr, defaults.tunIpv4Cidr) ?: defaults.tunIpv4Cidr,
             tunIpv6Cidr = preferences.getString(KeyTunIpv6Cidr, defaults.tunIpv6Cidr) ?: defaults.tunIpv6Cidr,
             nextProxyServerId = preferences.getInt(KeyNextProxyServerId, defaults.nextProxyServerId),
