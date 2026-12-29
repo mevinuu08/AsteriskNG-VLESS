@@ -5,6 +5,8 @@ on:
     branches:
       - main
       - "build/**"
+    paths-ignore:
+      - "website/**"
   pull_request:
     branches:
       - main

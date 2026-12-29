@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6e5cb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b3526" media="(prefers-color-scheme: dark)">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{site}}{{path}}">
+{{alternates}}
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{site}}{{path}}">
+<meta property="og:image" content="{{site}}assets/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{root}}assets/favicon.png">
+<link rel="apple-touch-icon" href="{{root}}assets/icon.png">
+<link rel="preload" href="{{root}}assets/{{font}}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{root}}style.css">
+<script src="{{root}}site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#download">{{skip}}</a>
+
+<div class="top">
+  <header class="wrap bar">
+    <a class="brand" href="./"><img src="{{root}}assets/favicon.png" width="32" height="32" alt="">AsteriskNG</a>
+    <nav class="langs" aria-label="{{language}}">{{langs}}</nav>
+    <a class="code" href="{{repo}}">GitHub</a>
+  </header>
+
+  <main class="wrap hero">
+    <div class="pitch">
+      <h1>{{h1}}</h1>
+      <p class="lead">{{lead}}</p>
+      <p class="get">
+        <a class="button" id="get" href="#download" data-for="{{get_for}}" data-all="{{get_all}}">{{get}}</a>
+        <a class="quiet" href="#download">{{all}}</a>
+      </p>
+      <p class="note" id="no-ios" hidden>{{no_ios}}</p>
+    </div>
+    <div class="stage">
+      <figure class="window">
+        <picture><source media="(prefers-color-scheme: dark)" srcset="{{root}}assets/computer-dark.webp"><img src="{{root}}assets/computer-light.webp" width="1440" height="1053" alt="{{alt_computer}}" fetchpriority="high"></picture>
+      </figure>
+      <figure class="phone">
+        <picture><source media="(prefers-color-scheme: dark)" srcset="{{root}}assets/phone-connect-dark.webp"><img src="{{root}}assets/phone-connect-light.webp" width="720" height="1427" alt="{{alt_phone}}"></picture>
+      </figure>
+      <img class="character" src="{{root}}assets/character.webp" width="498" height="486" alt="">
+    </div>
+  </main>
+</div>
+
+<section class="wrap panels" aria-label="{{features}}">
+  <article class="panel wide green">
+    <div class="text"><h2>{{root_h}}</h2><p>{{root_p}}</p><p><a href="{{repo}}/blob/main/docs/{{advanced}}">{{root_a}}</a></p></div>
+    <figure class="phone"><picture><source media="(prefers-color-scheme: dark)" srcset="{{root}}assets/phone-settings-dark.webp"><img src="{{root}}assets/phone-settings-light.webp" width="720" height="1427" alt="{{root_alt}}" loading="lazy"></picture></figure>
+  </article>
+  <article class="panel blue">
+    <div class="text"><h2>{{server_h}}</h2><p>{{server_p}}</p></div>
+    <figure class="phone"><picture><source media="(prefers-color-scheme: dark)" srcset="{{root}}assets/phone-servers-dark.webp"><img src="{{root}}assets/phone-servers-light.webp" width="720" height="1427" alt="{{server_alt}}" loading="lazy"></picture></figure>
+  </article>
+  <article class="panel violet">
+    <div class="text"><h2>{{apps_h}}</h2><p>{{apps_p}}</p></div>
+    <figure class="phone"><picture><source media="(prefers-color-scheme: dark)" srcset="{{root}}assets/phone-apps-dark.webp"><img src="{{root}}assets/phone-apps-light.webp" width="720" height="1427" alt="{{apps_alt}}" loading="lazy"></picture></figure>
+  </article>
+</section>
+
+<section class="wrap split" id="download">
+  <div class="aside">
+    <h2>{{dl_h}}</h2>
+    <p>{{dl_p}}</p>
+    <p><a href="{{repo}}/releases/latest">{{dl_new}}</a></p>
+  </div>
+  <ul class="files">
+    <li data-os="android"><svg viewBox="0 0 24 24" aria-hidden="true">{{logo_android}}</svg><div><h3>Android</h3><p>{{android_p}}</p></div><div class="links"><a class="button small" href="{{dl}}android-arm64.apk">APK</a></div></li>
+    <li data-os="windows"><svg viewBox="0 0 24 24" aria-hidden="true">{{logo_windows}}</svg><div><h3>Windows</h3><p>{{windows_p}}</p></div><div class="links"><a class="button small" href="{{dl}}windows-x64.zip">ZIP</a></div></li>
+    <li data-os="mac"><svg viewBox="0 0 24 24" aria-hidden="true">{{logo_apple}}</svg><div><h3>Mac</h3><p>{{mac_p}}</p></div><div class="links"><a class="button small" data-arch="arm" href="{{dl}}macos-arm64.zip">{{chip_apple}}</a><a class="button small" data-arch="x86" href="{{dl}}macos-x64.zip">{{chip_intel}}</a></div></li>
+    <li data-os="linux"><svg viewBox="0 0 24 24" aria-hidden="true">{{logo_linux}}</svg><div><h3>Linux</h3><p>{{linux_p}}</p></div><div class="links"><a class="button small" href="{{dl}}linux-x64.deb">.deb</a><a class="button small" href="{{dl}}linux-x64.tar.gz">.tar.gz</a><span class="arm">ARM: <a href="{{dl}}linux-arm64.deb">.deb</a> <a href="{{dl}}linux-arm64.tar.gz">.tar.gz</a></span></div></li>
+  </ul>
+</section>
+
+<section class="wrap split">
+  <div class="aside"><h2>{{start_h}}</h2><p>{{start_p}}</p></div>
+  <ol class="steps"><li>{{step1}}</li><li>{{step2}}</li><li>{{step3}}</li></ol>
+</section>
+
+<section class="wrap split">
+  <div class="aside"><h2>{{faq_h}}</h2></div>
+  <div class="faq">{{faq}}</div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <p>{{credit}}</p>
+    <p><a href="{{repo}}">{{source}}</a><a href="{{repo}}/issues">{{report}}</a><a href="{{repo}}/blob/main/LICENSE">GPL-3.0</a></p>
+  </div>
+</footer>
+</body>
+</html>

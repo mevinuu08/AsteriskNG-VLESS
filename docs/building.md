@@ -44,3 +44,12 @@ python3 desktop/packaging/package.py --mac-signer /path/to/rcodesign
 
 `package.py` needs `jlink` from JDK 25 and `dpkg-deb`, and builds the downloads for every system in `desktop/build/downloads`. Mac builds also need [rcodesign](https://github.com/indygreg/apple-platform-rs/releases). The downloads are not signed by a registered developer, so Windows and macOS warn when they are first opened.
 
+## Website
+
+The website is in `website`. Texts for every language are in `texts.json`. To see it on your computer, build it into a new folder and open `index.html`:
+
+```bash
+python3 website/build.py site-preview
+```
+
+Changes on `main` are published automatically.

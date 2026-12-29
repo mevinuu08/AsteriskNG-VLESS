@@ -1,0 +1,266 @@
+{
+  "en": {
+    "title": "AsteriskNG: VLESS for your phone and your computer",
+    "description": "A free, open source VLESS client for Android, Windows, macOS and Linux. On Android it works with or without root.",
+    "skip": "Skip to downloads",
+    "language": "Language",
+    "h1": "VLESS for your phone and your computer",
+    "lead": "A free, open source app for Android, Windows, Mac and Linux. On Android it works with or without root.",
+    "get": "Download",
+    "get_for": "Download for %s",
+    "get_all": "See all downloads",
+    "all": "All downloads",
+    "no_ios": "There’s no iPhone or iPad version.",
+    "alt_computer": "The app on a computer, connected to Singapore",
+    "alt_phone": "The app on a phone, connected to Singapore",
+    "features": "Features",
+    "root_h": "Works without root",
+    "root_p": "It uses the normal Android VPN, so nothing has to be unlocked. Rooted phones get three more modes, and TPROXY uses the least battery.",
+    "root_a": "How the modes differ",
+    "root_alt": "The modes in Settings: VPN, TPROXY, BPF2SOCKS and TUN2SOCKS",
+    "server_h": "Add a server in seconds",
+    "server_p": "Paste a <code>vless://</code> link or scan its QR code. A subscription adds a whole list at once.",
+    "server_alt": "A list of three servers",
+    "apps_h": "You choose the apps",
+    "apps_p": "Send every app through the VPN, only the ones you pick, or all but a few.",
+    "apps_alt": "The choice between all apps, only some, or all except some",
+    "dl_h": "Download",
+    "dl_p": "Every file comes from the project’s GitHub page.",
+    "dl_new": "What’s new in this version",
+    "android_p": "Android 8 or newer, 64-bit ARM. Nearly every phone fits.",
+    "windows_p": "64-bit. If Windows warns you, choose <b>More info</b>, then <b>Run anyway</b>.",
+    "mac_p": "To see your chip, open the Apple menu and choose <b>About This Mac</b>. If the Mac blocks the app, go to <b>System Settings &gt; Privacy &amp; Security</b> and choose <b>Open Anyway</b>.",
+    "linux_p": "Use .deb for Ubuntu and Debian, .tar.gz for the rest.",
+    "chip_apple": "Apple chip",
+    "chip_intel": "Intel chip",
+    "start_h": "Getting started",
+    "start_p": "You need your own VLESS server, or a link from someone who runs one.",
+    "step1": "Install the app and open it.",
+    "step2": "<span>Tap <b>Add a server</b>, then paste your <code>vless://</code> link or scan its QR code.</span>",
+    "step3": "<span>Tap <b>Connect</b>. On Android, choose <b>OK</b> when the phone asks to allow the VPN.</span>",
+    "faq_h": "Good to know",
+    "questions": [
+      [
+        "Does it come with servers?",
+        "No. The app only connects to a server you already have."
+      ],
+      [
+        "Does it use much battery?",
+        "Nothing is checked in the background unless you turn it on. Live speed in the notification uses a little more, so it’s off at first."
+      ],
+      [
+        "Does it cover every program on my computer?",
+        "No. It sets the system proxy, which browsers follow. Games and some other programs ignore it."
+      ],
+      [
+        "Why does Windows or macOS warn me?",
+        "The computer apps aren’t signed by a registered developer. The code is public, so anyone can read it or build the app themselves."
+      ],
+      [
+        "How can I check my download?",
+        "Every release has a list of checksums. The Android app is also built on GitHub, and you can <a href=\"{{repo}}#check-your-download\">check the files inside it</a>."
+      ]
+    ],
+    "credit": "Based on <a href=\"https://github.com/Asterisk4Magisk/AsteriskNG\">AsteriskNG</a> by Asterisk4Magisk.",
+    "source": "Source code",
+    "report": "Report a problem"
+  },
+  "zh-CN": {
+    "title": "AsteriskNG：手机和电脑都能用的 VLESS 客户端",
+    "description": "免费开源的 VLESS 客户端，支持 Android、Windows、macOS 和 Linux。在 Android 上有无 root 均可使用。",
+    "skip": "跳到下载",
+    "language": "语言",
+    "h1": "手机和电脑<br>都能用的<br>VLESS 客户端",
+    "lead": "免费开源，支持 Android、Windows、Mac 和 Linux。在 Android 上有无 root 均可使用。",
+    "get": "下载",
+    "get_for": "下载 %s 版",
+    "get_all": "查看所有下载",
+    "all": "所有下载",
+    "no_ios": "没有 iPhone 或 iPad 版本。",
+    "alt_computer": "电脑上的应用，已连接到新加坡",
+    "alt_phone": "手机上的应用，已连接到新加坡",
+    "features": "功能",
+    "root_h": "无需 root",
+    "root_p": "使用 Android 自带的 VPN 功能，无需改动手机。已 root 的手机还可以选择另外三种模式，其中 TPROXY 最省电。",
+    "root_a": "各模式的区别",
+    "root_alt": "设置中的模式：VPN、TPROXY、BPF2SOCKS 和 TUN2SOCKS",
+    "server_h": "几秒添加服务器",
+    "server_p": "粘贴 <code>vless://</code> 链接或扫描二维码。订阅可以一次添加整个列表。",
+    "server_alt": "三个服务器的列表",
+    "apps_h": "自己选择应用",
+    "apps_p": "可以让所有应用使用 VPN，也可以只选几个，或排除几个。",
+    "apps_alt": "可选择所有应用、仅部分应用或排除部分应用",
+    "dl_h": "下载",
+    "dl_p": "所有文件都来自本项目的 GitHub 页面。",
+    "dl_new": "新版本有哪些变化（英文）",
+    "android_p": "Android 8 或更高版本，64 位 ARM。绝大多数手机都符合。",
+    "windows_p": "64 位。如果 Windows 发出警告，请选择<b>更多信息</b>，然后选择<b>仍要运行</b>。",
+    "mac_p": "要查看芯片型号，请打开苹果菜单并选择<b>关于本机</b>。如果 Mac 阻止打开，请前往<b>系统设置 &gt; 隐私与安全性</b>，选择<b>仍要打开</b>。",
+    "linux_p": "Ubuntu 和 Debian 请用 .deb，其他系统请用 .tar.gz。",
+    "chip_apple": "Apple 芯片",
+    "chip_intel": "Intel 芯片",
+    "start_h": "开始使用",
+    "start_p": "您需要自己的 VLESS 服务器，或他人提供的链接。",
+    "step1": "安装并打开应用。",
+    "step2": "<span>点按 <b>Add a server</b>，粘贴 <code>vless://</code> 链接或扫描二维码。</span>",
+    "step3": "<span>点按 <b>Connect</b>。Android 询问是否允许 VPN 时，选择<b>确定</b>。</span>",
+    "faq_h": "常见问题",
+    "questions": [
+      [
+        "应用自带服务器吗？",
+        "不自带。应用只会连接您已有的服务器。"
+      ],
+      [
+        "耗电吗？",
+        "除非您开启，否则不会在后台做任何检测。通知中的实时速度会多用一点电，因此默认关闭。"
+      ],
+      [
+        "电脑上的所有程序都会走代理吗？",
+        "不会。应用设置的是系统代理，浏览器会使用它，但游戏和部分程序不会。"
+      ],
+      [
+        "为什么 Windows 或 macOS 会发出警告？",
+        "电脑版未经注册开发者签名。代码是公开的，任何人都可以查看或自行构建。"
+      ],
+      [
+        "如何核对下载的文件？",
+        "每个版本都附有校验和列表。Android 版在 GitHub 上构建，您还可以<a href=\"{{repo}}#check-your-download\">核对其中的文件</a>（英文）。"
+      ]
+    ],
+    "credit": "基于 Asterisk4Magisk 的 <a href=\"https://github.com/Asterisk4Magisk/AsteriskNG\">AsteriskNG</a>。",
+    "source": "源代码",
+    "report": "报告问题"
+  },
+  "ru": {
+    "title": "AsteriskNG: VLESS для телефона и компьютера",
+    "description": "Бесплатный клиент VLESS с открытым кодом для Android, Windows, macOS и Linux. На Android работает с root и без него.",
+    "skip": "Перейти к загрузкам",
+    "language": "Язык",
+    "h1": "VLESS для телефона и компьютера",
+    "lead": "Бесплатное приложение с открытым кодом для Android, Windows, Mac и Linux. На Android работает с root и без него.",
+    "get": "Скачать",
+    "get_for": "Скачать для %s",
+    "get_all": "Все загрузки",
+    "all": "Все загрузки",
+    "no_ios": "Версии для iPhone и iPad нет.",
+    "alt_computer": "Приложение на компьютере, подключено к Сингапуру",
+    "alt_phone": "Приложение на телефоне, подключено к Сингапуру",
+    "features": "Возможности",
+    "root_h": "Работает без root",
+    "root_p": "Приложение использует обычный VPN Android, и менять в телефоне ничего не нужно. С root доступны ещё три режима, самый экономный из них — TPROXY.",
+    "root_a": "Чем отличаются режимы",
+    "root_alt": "Режимы в настройках: VPN, TPROXY, BPF2SOCKS и TUN2SOCKS",
+    "server_h": "Сервер за пару секунд",
+    "server_p": "Вставьте ссылку <code>vless://</code> или отсканируйте QR-код. Подписка добавит сразу весь список.",
+    "server_alt": "Список из трёх серверов",
+    "apps_h": "Вы выбираете приложения",
+    "apps_p": "Через VPN могут идти все приложения, только выбранные или все, кроме нескольких.",
+    "apps_alt": "Выбор: все приложения, только некоторые или все, кроме некоторых",
+    "dl_h": "Скачать",
+    "dl_p": "Все файлы загружаются со страницы проекта на GitHub.",
+    "dl_new": "Что нового в этой версии (на английском)",
+    "android_p": "Android 8 или новее, 64-битный ARM. Подходит почти любой телефон.",
+    "windows_p": "64-битная версия. Если Windows предупреждает, выберите <b>Подробнее</b>, затем <b>Выполнить в любом случае</b>.",
+    "mac_p": "Чтобы узнать чип, откройте меню Apple и выберите <b>Об этом Mac</b>. Если Mac блокирует приложение, откройте <b>Системные настройки &gt; Конфиденциальность и безопасность</b> и выберите <b>Все равно открыть</b>.",
+    "linux_p": "Для Ubuntu и Debian — .deb, для остальных — .tar.gz.",
+    "chip_apple": "Чип Apple",
+    "chip_intel": "Чип Intel",
+    "start_h": "Начало работы",
+    "start_p": "Нужен свой сервер VLESS или ссылка от того, у кого он есть.",
+    "step1": "Установите и откройте приложение.",
+    "step2": "<span>Нажмите <b>Add a server</b> и вставьте ссылку <code>vless://</code> или отсканируйте QR-код.</span>",
+    "step3": "<span>Нажмите <b>Connect</b>. Когда Android спросит разрешение на VPN, выберите <b>ОК</b>.</span>",
+    "faq_h": "Полезно знать",
+    "questions": [
+      [
+        "Есть ли в приложении серверы?",
+        "Нет. Приложение подключается только к вашему серверу."
+      ],
+      [
+        "Сильно ли расходуется батарея?",
+        "В фоне ничего не проверяется, пока вы это не включите. Скорость в уведомлении расходует чуть больше, поэтому сначала она выключена."
+      ],
+      [
+        "Работает ли это для всех программ на компьютере?",
+        "Нет. Приложение настраивает системный прокси. Браузеры его используют, а игры и некоторые программы — нет."
+      ],
+      [
+        "Почему Windows или macOS предупреждает меня?",
+        "Версии для компьютера не подписаны зарегистрированным разработчиком. Код открыт: его можно прочитать и собрать приложение самостоятельно."
+      ],
+      [
+        "Как проверить загруженный файл?",
+        "К каждому выпуску приложен список контрольных сумм. Версия для Android собирается на GitHub, и <a href=\"{{repo}}#check-your-download\">файлы внутри неё можно проверить</a> (на английском)."
+      ]
+    ],
+    "credit": "Основано на <a href=\"https://github.com/Asterisk4Magisk/AsteriskNG\">AsteriskNG</a> от Asterisk4Magisk.",
+    "source": "Исходный код",
+    "report": "Сообщить о проблеме"
+  },
+  "vi": {
+    "title": "AsteriskNG: VLESS cho điện thoại và máy tính",
+    "description": "Ứng dụng VLESS miễn phí, mã nguồn mở cho Android, Windows, macOS và Linux. Trên Android, dùng được khi có hoặc không có root.",
+    "skip": "Đến phần tải xuống",
+    "language": "Ngôn ngữ",
+    "h1": "VLESS cho điện thoại và máy tính",
+    "lead": "Ứng dụng miễn phí, mã nguồn mở cho Android, Windows, Mac và Linux. Trên Android, dùng được khi có hoặc không có root.",
+    "get": "Tải xuống",
+    "get_for": "Tải cho %s",
+    "get_all": "Xem tất cả bản tải",
+    "all": "Tất cả bản tải",
+    "no_ios": "Không có bản cho iPhone hoặc iPad.",
+    "alt_computer": "Ứng dụng trên máy tính, đã kết nối tới Singapore",
+    "alt_phone": "Ứng dụng trên điện thoại, đã kết nối tới Singapore",
+    "features": "Tính năng",
+    "root_h": "Không cần root",
+    "root_p": "Ứng dụng dùng VPN có sẵn của Android nên không cần can thiệp vào máy. Máy đã root có thêm ba chế độ, trong đó TPROXY ít tốn pin nhất.",
+    "root_a": "Các chế độ khác nhau thế nào",
+    "root_alt": "Các chế độ trong phần cài đặt: VPN, TPROXY, BPF2SOCKS và TUN2SOCKS",
+    "server_h": "Thêm máy chủ trong vài giây",
+    "server_p": "Dán liên kết <code>vless://</code> hoặc quét mã QR. Gói đăng ký thêm cả danh sách cùng lúc.",
+    "server_alt": "Danh sách ba máy chủ",
+    "apps_h": "Bạn chọn ứng dụng",
+    "apps_p": "Cho mọi ứng dụng đi qua VPN, chỉ những ứng dụng bạn chọn, hoặc tất cả trừ một vài ứng dụng.",
+    "apps_alt": "Chọn tất cả ứng dụng, chỉ một số, hoặc tất cả trừ một số",
+    "dl_h": "Tải xuống",
+    "dl_p": "Mọi tệp đều đến từ trang GitHub của dự án.",
+    "dl_new": "Có gì mới trong phiên bản này (tiếng Anh)",
+    "android_p": "Android 8 trở lên, ARM 64-bit. Hầu hết điện thoại đều phù hợp.",
+    "windows_p": "Bản 64-bit. Nếu Windows cảnh báo, chọn <b>More info</b>, rồi chọn <b>Run anyway</b>.",
+    "mac_p": "Để xem loại chip, mở menu Apple và chọn <b>About This Mac</b>. Nếu máy Mac chặn ứng dụng, vào <b>System Settings &gt; Privacy &amp; Security</b> và chọn <b>Open Anyway</b>.",
+    "linux_p": "Dùng .deb cho Ubuntu và Debian, .tar.gz cho các hệ khác.",
+    "chip_apple": "Chip Apple",
+    "chip_intel": "Chip Intel",
+    "start_h": "Bắt đầu",
+    "start_p": "Bạn cần máy chủ VLESS riêng, hoặc liên kết từ người có máy chủ.",
+    "step1": "Cài đặt và mở ứng dụng.",
+    "step2": "<span>Chạm <b>Add a server</b>, rồi dán liên kết <code>vless://</code> hoặc quét mã QR.</span>",
+    "step3": "<span>Chạm <b>Connect</b>. Khi Android hỏi về VPN, chọn <b>OK</b>.</span>",
+    "faq_h": "Nên biết",
+    "questions": [
+      [
+        "Ứng dụng có kèm máy chủ không?",
+        "Không. Ứng dụng chỉ kết nối tới máy chủ bạn đã có."
+      ],
+      [
+        "Có tốn nhiều pin không?",
+        "Không kiểm tra gì trong nền trừ khi bạn bật. Tốc độ trực tiếp trong thông báo tốn thêm một chút pin nên lúc đầu được tắt."
+      ],
+      [
+        "Có áp dụng cho mọi chương trình trên máy tính không?",
+        "Không. Ứng dụng đặt proxy hệ thống. Trình duyệt dùng proxy này, nhưng trò chơi và một số chương trình khác thì không."
+      ],
+      [
+        "Vì sao Windows hoặc macOS cảnh báo tôi?",
+        "Bản cho máy tính chưa được ký bởi nhà phát triển đã đăng ký. Mã nguồn công khai nên ai cũng có thể đọc hoặc tự build ứng dụng."
+      ],
+      [
+        "Làm sao kiểm tra tệp đã tải?",
+        "Mỗi bản phát hành có danh sách mã kiểm tra. Bản Android được build trên GitHub và bạn có thể <a href=\"{{repo}}#check-your-download\">kiểm tra các tệp bên trong</a> (tiếng Anh)."
+      ]
+    ],
+    "credit": "Dựa trên <a href=\"https://github.com/Asterisk4Magisk/AsteriskNG\">AsteriskNG</a> của Asterisk4Magisk.",
+    "source": "Mã nguồn",
+    "report": "Báo lỗi"
+  }
+}
