@@ -51,6 +51,10 @@ def build(output: Path) -> None:
         (output / folder).mkdir(parents=True, exist_ok=True)
         (output / folder / "index.html").write_text(page, encoding="utf-8")
 
+    pages = "".join(f"  <url><loc>{SITE}{folder}</loc></url>\n" for folder, *_ in LANGUAGES.values())
+    (output / "sitemap.xml").write_text(
+        f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{pages}</urlset>\n', encoding="utf-8")
+
 
 if __name__ == "__main__":
     build(Path(sys.argv[1]))
