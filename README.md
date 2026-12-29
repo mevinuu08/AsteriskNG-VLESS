@@ -102,13 +102,11 @@ gh attestation verify lib/arm64-v8a/libasterisk_keepalive.so --repo mevinuu08/As
 
 ## Team
 
-<table>
-  <tr>
-    <td align="center" width="200"><a href="https://github.com/mevinuu08"><img src="https://github.com/mevinuu08.png?size=160" width="80" height="80" alt=""><br><b>mevinuu08</b></a></td>
-    <td align="center" width="200"><a href="https://github.com/ganidusandeepa"><img src="https://github.com/ganidusandeepa.png?size=160" width="80" height="80" alt=""><br><b>ganidusandeepa</b></a></td>
-    <td align="center" width="200"><a href="https://github.com/webbingerteam-design"><img src="https://github.com/webbingerteam-design.png?size=160" width="80" height="80" alt=""><br><b>webbingerteam-design</b></a></td>
-  </tr>
-</table>
+<a href="https://github.com/mevinuu08"><img src="https://github.com/mevinuu08.png?size=96" width="48" height="48" align="middle" alt=""></a> &nbsp;<b><a href="https://github.com/mevinuu08">mevinuu08</a></b>
+
+<a href="https://github.com/ganidusandeepa"><img src="https://github.com/ganidusandeepa.png?size=96" width="48" height="48" align="middle" alt=""></a> &nbsp;<b><a href="https://github.com/ganidusandeepa">ganidusandeepa</a></b>
+
+<a href="https://github.com/webbingerteam-design"><img src="https://github.com/webbingerteam-design.png?size=96" width="48" height="48" align="middle" alt=""></a> &nbsp;<b><a href="https://github.com/webbingerteam-design">webbingerteam-design</a></b>
 
 ## Credits
 
