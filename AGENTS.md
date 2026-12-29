@@ -113,7 +113,7 @@ Use the repository's Gradle wrapper on Windows/PowerShell. When native submodule
 - When changing another module, add that module's `test`, `lintDebug`, and `assembleDebug` tasks. ROOT/native changes must at least build `:asteriskd:assembleDebug` and `:app:assembleDebug`.
 - Keep lint clean. Do not hide new findings with a baseline, broad suppressions, or disabled rules.
 - Documentation-only changes require at least `git diff --check`; do not trigger a full Android build without a technical reason.
-- Use debug builds for routine device verification. Use the existing release workflow for standard release signing. Local release signing requires an explicit user request. Keep keystore paths, passwords, and aliases in external configuration and out of repository files, scripts, logs, and documentation.
+- Use debug builds for routine device verification. Release builds come out unsigned. The Build workflow compiles the published APK from source, and it is signed outside the repository afterwards. Signing requires an explicit user request. Keep keystore paths, passwords, and aliases in external configuration and out of repository files, scripts, logs, and documentation.
 
 ## Test Requirements
 

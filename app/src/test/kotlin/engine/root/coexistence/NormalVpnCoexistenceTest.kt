@@ -60,4 +60,15 @@ class NormalVpnCoexistenceTest {
         assertEquals(listOf(10180, 10250, 10310), uids)
         assertTrue(10250 in uids)
     }
+
+    @Test
+    fun effectiveBypassPackages_includesNetMergeOnlyWhenTheUserTurnedItOn() {
+        val chosen = listOf("com.wireguard.android")
+
+        assertEquals(chosen, NormalVpnCoexistence.effectiveBypassPackages(chosen, leaveNetMergeAlone = false))
+        assertEquals(
+            chosen + NormalVpnCoexistence.NetMergePackageName,
+            NormalVpnCoexistence.effectiveBypassPackages(chosen, leaveNetMergeAlone = true),
+        )
+    }
 }

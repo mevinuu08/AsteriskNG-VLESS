@@ -83,7 +83,7 @@ android {
             isPseudoLocalesEnabled = false
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            // Left unsigned on purpose. A release is signed outside the build, with a key that is not in the repository.
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -203,6 +203,20 @@ val generateProjectInfo = tasks.register<GenerateProjectInfoTask>("generateProje
     outputDirectory.set(generatedSrcDir.map { it.dir("kotlin") })
 }
 
+val buildKeepAlive = tasks.register<BuildKeepAliveTask>("buildKeepAlive") {
+    val crate = rootProject.layout.projectDirectory.dir("rust_keepalive")
+    crateDirectory.set(crate)
+    sources.from(
+        crate.dir("src"),
+        crate.file("Cargo.toml"),
+        crate.file("Cargo.lock"),
+        crate.file("rust-toolchain.toml"),
+    )
+    minSdk.set(ProjectConfig.MIN_SDK)
+    ndkVersion.set(ProjectConfig.NDK_VERSION)
+    ndkDirectory.set(androidComponents.sdkComponents.ndkDirectory)
+}
+
 androidComponents {
     beforeVariants(selector().all()) { variant ->
         variant.enableAndroidTest = false
@@ -218,6 +232,9 @@ androidComponents {
 
     onVariants { variant ->
         variant.sources.kotlin?.addGeneratedSourceDirectory(generateProjectInfo) { task ->
+            task.outputDirectory
+        }
+        variant.sources.jniLibs?.addGeneratedSourceDirectory(buildKeepAlive) { task ->
             task.outputDirectory
         }
         variant.sources.assets?.addStaticSourceDirectory("build/generated/resourceFileAssets")

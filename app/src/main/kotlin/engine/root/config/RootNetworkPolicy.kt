@@ -58,7 +58,7 @@ internal fun RootIptablesConfig.withAppSettings(
         coexistenceEnabled = appState.enableNormalVpnCoexistence,
         bypassPackages = appState.normalVpnBypassPackages,
         ownUid = Process.myUid(),
-        includeNetMergeIfInstalled = appState.enableNetMergeCoexistence,
+        leaveNetMergeAlone = appState.enableNetMergeCoexistence,
     )
 
     return copy(

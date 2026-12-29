@@ -44,4 +44,31 @@ class TlsCertFingerprintFetcherTest {
         val target = TlsCertFingerprintFetcher.extractTargetFromVlessUri(raw)
         assertEquals(Triple("1.2.3.4", 8443, "edge.example.com"), target)
     }
+
+    @Test
+    fun compareWithSavedAsksUnlessTheCertificateIsKnownOrValid() {
+        val pin = "ab".repeat(32)
+        val other = "cd".repeat(32)
+        val selfSigned = certificate(pin, validOnItsOwn = false)
+        val publicCa = certificate(pin, validOnItsOwn = true)
+
+        assertEquals(CertificateCheck.New, selfSigned.compareWithSaved(null))
+        assertEquals(CertificateCheck.New, selfSigned.compareWithSaved("  "))
+        assertEquals(CertificateCheck.AlreadyValid, publicCa.compareWithSaved(""))
+        assertEquals(CertificateCheck.Changed, selfSigned.compareWithSaved(other))
+        assertEquals(CertificateCheck.Changed, publicCa.compareWithSaved(other))
+        assertEquals(CertificateCheck.SameAsSaved, selfSigned.compareWithSaved("$other,${pin.uppercase()}"))
+        assertEquals(CertificateCheck.SameAsSaved, selfSigned.compareWithSaved(pin.chunked(2).joinToString(":")))
+    }
+
+    private fun certificate(sha256Hex: String, validOnItsOwn: Boolean) = TlsCertFingerprintInfo(
+        sha256Hex = sha256Hex,
+        subject = "CN=example.com",
+        issuer = "CN=example.com",
+        notAfterEpochMs = 0L,
+        host = "example.com",
+        port = 443,
+        sni = "example.com",
+        validOnItsOwn = validOnItsOwn,
+    )
 }

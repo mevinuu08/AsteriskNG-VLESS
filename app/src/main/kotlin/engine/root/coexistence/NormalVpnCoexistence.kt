@@ -107,17 +107,12 @@ internal object NormalVpnCoexistence {
         coexistenceEnabled: Boolean,
         bypassPackages: List<String>,
         ownUid: Int = Process.myUid(),
-        includeNetMergeIfInstalled: Boolean = true,
+        leaveNetMergeAlone: Boolean = false,
     ): List<Int> {
         if (!coexistenceEnabled) {
             return listOf(ownUid)
         }
-        val effectivePackages = buildList {
-            addAll(bypassPackages)
-            if (includeNetMergeIfInstalled && NetMergePackageName !in bypassPackages) {
-                add(NetMergePackageName)
-            }
-        }
+        val effectivePackages = effectiveBypassPackages(bypassPackages, leaveNetMergeAlone)
         if (effectivePackages.isEmpty()) {
             return listOf(ownUid)
         }
@@ -135,6 +130,16 @@ internal object NormalVpnCoexistence {
                 }.getOrNull()
             },
         )
+    }
+
+    /** Only packages the user chose may skip the tunnel. */
+    internal fun effectiveBypassPackages(
+        bypassPackages: List<String>,
+        leaveNetMergeAlone: Boolean,
+    ): List<String> = if (leaveNetMergeAlone) {
+        (bypassPackages + NetMergePackageName).distinct()
+    } else {
+        bypassPackages
     }
 
     internal fun resolveBypassUidsWithLookup(

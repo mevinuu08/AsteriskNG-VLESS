@@ -142,7 +142,7 @@ data class AppState(
     val enableRootFakeIcmp: Boolean = false,
     val enableRootIpv6Disabler: Boolean = false,
     val enableNormalVpnCoexistence: Boolean = true,
-    val enableNetMergeCoexistence: Boolean = true,
+    val enableNetMergeCoexistence: Boolean = false,
     val normalVpnBypassPackages: List<String> = emptyList(),
     val enableMobileKeepAlive: Boolean = false,
     val mobileKeepAliveMode: Int = 0,

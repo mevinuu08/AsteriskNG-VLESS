@@ -8,12 +8,15 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URI
 import java.net.URLEncoder
+import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
+import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SNIHostName
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
+import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +30,28 @@ internal data class TlsCertFingerprintInfo(
     val host: String,
     val port: Int,
     val sni: String,
+    /** True when Android accepts the certificate for [sni] by itself, so it needs no fingerprint. */
+    val validOnItsOwn: Boolean,
 )
+
+internal enum class CertificateCheck { AlreadyValid, SameAsSaved, New, Changed }
+
+/**
+ * Whoever is between the phone and the server can answer with a certificate of their own, so a
+ * fingerprint is never saved before the user has compared it.
+ */
+internal fun TlsCertFingerprintInfo.compareWithSaved(savedPins: String?): CertificateCheck {
+    val saved = savedPins.orEmpty()
+        .split(',', '~')
+        .map { it.trim().lowercase().replace(":", "") }
+        .filter(String::isNotEmpty)
+    return when {
+        sha256Hex in saved -> CertificateCheck.SameAsSaved
+        saved.isNotEmpty() -> CertificateCheck.Changed
+        validOnItsOwn -> CertificateCheck.AlreadyValid
+        else -> CertificateCheck.New
+    }
+}
 
 /**
  * Connects directly to a TLS endpoint solely to inspect its leaf X.509 certificate
@@ -135,11 +159,13 @@ internal object TlsCertFingerprintFetcher {
         }
 
         try {
-            var leafCert: X509Certificate? = null
+            var serverChain: Array<out X509Certificate> = emptyArray()
+            var serverAuthType = ""
             val captureTrustManager = object : X509TrustManager {
                 override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
                 override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
-                    leafCert = chain?.firstOrNull()
+                    serverChain = chain ?: emptyArray()
+                    serverAuthType = authType.orEmpty()
                 }
                 override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
             }
@@ -160,7 +186,7 @@ internal object TlsCertFingerprintFetcher {
                         sslSocket.sslParameters = params
                     }
                     sslSocket.startHandshake()
-                    val cert = leafCert ?: sslSocket.session.peerCertificates.firstOrNull() as? X509Certificate
+                    val cert = serverChain.firstOrNull() ?: sslSocket.session.peerCertificates.firstOrNull() as? X509Certificate
                         ?: return@withContext Result.failure(IllegalStateException("No peer certificate received"))
                     Result.success(
                         TlsCertFingerprintInfo(
@@ -171,6 +197,8 @@ internal object TlsCertFingerprintFetcher {
                             host = cleanHost,
                             port = port,
                             sni = cleanSni,
+                            validOnItsOwn = isAcceptedBySystem(serverChain, serverAuthType) &&
+                                HttpsURLConnection.getDefaultHostnameVerifier().verify(cleanSni, sslSocket.session),
                         ),
                     )
                 }
@@ -181,6 +209,12 @@ internal object TlsCertFingerprintFetcher {
             Result.failure(t)
         }
     }
+
+    private fun isAcceptedBySystem(chain: Array<out X509Certificate>, authType: String): Boolean = runCatching {
+        val factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+        factory.init(null as KeyStore?)
+        factory.trustManagers.filterIsInstance<X509TrustManager>().first().checkServerTrusted(chain, authType)
+    }.isSuccess
 
     private const val HexChars = "0123456789abcdef"
 }

@@ -257,15 +257,21 @@ fun VlessSettingsScreen(
                     controller.setNormalVpnCoexistence(it)
                 },
             )
-            ToggleRow(
-                title = "Leave NetMerge alone",
-                detail = if (state.activeNormalVpn.netMergeInstalled) "NetMerge is installed." else "NetMerge isn't installed.",
-                checked = state.netMergeCoexistenceEnabled,
-                onCheckedChange = {
-                    tap()
-                    controller.setNetMergeCoexistence(it)
-                },
-            )
+            if (state.activeNormalVpn.netMergeInstalled || state.netMergeCoexistenceEnabled) {
+                ToggleRow(
+                    title = "Leave NetMerge alone",
+                    detail = if (state.netMergeCoexistenceEnabled) {
+                        "NetMerge skips the VPN and uses your normal connection."
+                    } else {
+                        "NetMerge goes through the VPN. Turn this on if it stops working."
+                    },
+                    checked = state.netMergeCoexistenceEnabled,
+                    onCheckedChange = {
+                        tap()
+                        controller.setNetMergeCoexistence(it)
+                    },
+                )
+            }
             ListRow(
                 title = "VPN apps to leave alone",
                 value = state.normalVpnBypassPackages.size.takeIf { it > 0 }?.toString() ?: "None",

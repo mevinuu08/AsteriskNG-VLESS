@@ -39,9 +39,13 @@ import features.proxy.server.model.finalMaskText
 import features.proxy.server.model.selectTransport
 import features.proxy.server.model.toCanonicalV2RayTransportType
 import features.proxy.server.model.transportOptions
+import features.proxy.server.usecase.CertificateCheck
 import features.proxy.server.usecase.TlsCertFingerprintFetcher
+import features.proxy.server.usecase.TlsCertFingerprintInfo
+import features.proxy.server.usecase.compareWithSaved
 import features.vless.ui.ListRow
 import features.vless.ui.SectionTitle
+import features.vless.ui.TrustCertificateDialog
 import kotlinx.coroutines.launch
 
 private val TlsSecurityOptions = listOf("none", "tls")
@@ -225,6 +229,7 @@ internal fun LazyListScope.proxySecurity(
             var isFetchingPin by remember { mutableStateOf(false) }
             var pinFetchMessage by remember { mutableStateOf<String?>(null) }
             var fetchedPin by remember { mutableStateOf<String?>(null) }
+            var certToConfirm by remember { mutableStateOf<TlsCertFingerprintInfo?>(null) }
 
             Column {
                 SectionTitle(text = stringResource(R.string.proxy_editor_tls_settings))
@@ -238,8 +243,8 @@ internal fun LazyListScope.proxySecurity(
                 }
                 if (serverHost != null) {
                     ListRow(
-                        title = if (isFetchingPin) "Reading the certificate…" else "Trust this server's certificate",
-                        detail = pinFetchMessage ?: "Asks the server for its certificate and fills in the fingerprint above",
+                        title = if (isFetchingPin) "Reading the certificate…" else "Check this server's certificate",
+                        detail = pinFetchMessage ?: "Only needed if the server made its own certificate",
                         onClick = {
                             if (isFetchingPin) return@ListRow
                             val host = serverHost().trim()
@@ -255,9 +260,15 @@ internal fun LazyListScope.proxySecurity(
                                 try {
                                     TlsCertFingerprintFetcher.fetch(host, port, sni)
                                         .onSuccess { info ->
-                                            params.pcs = info.sha256Hex
-                                            fetchedPin = info.sha256Hex
-                                            pinFetchMessage = "Done. Save to keep it."
+                                            pinFetchMessage = when (info.compareWithSaved(params.pcs)) {
+                                                CertificateCheck.SameAsSaved -> "It's the certificate you trust."
+                                                CertificateCheck.AlreadyValid ->
+                                                    "This certificate is already valid. You don't need to trust it yourself."
+                                                CertificateCheck.New, CertificateCheck.Changed -> {
+                                                    certToConfirm = info
+                                                    null
+                                                }
+                                            }
                                         }
                                         .onFailure { err ->
                                             pinFetchMessage = "Couldn't read it: ${err.message?.take(64) ?: err.javaClass.simpleName}"
@@ -272,6 +283,22 @@ internal fun LazyListScope.proxySecurity(
                             }
                         },
                         modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
+                certToConfirm?.let { info ->
+                    TrustCertificateDialog(
+                        info = info,
+                        changed = info.compareWithSaved(params.pcs) == CertificateCheck.Changed,
+                        onTrust = {
+                            params.pcs = info.sha256Hex
+                            fetchedPin = info.sha256Hex
+                            pinFetchMessage = "Trusted. Save to keep it."
+                            certToConfirm = null
+                        },
+                        onDismiss = {
+                            pinFetchMessage = "Not trusted. Nothing was changed."
+                            certToConfirm = null
+                        },
                     )
                 }
                 ProxyEditorTextField("VerifyPeerCertByName", params.vcn ?: "") { params.vcn = it }

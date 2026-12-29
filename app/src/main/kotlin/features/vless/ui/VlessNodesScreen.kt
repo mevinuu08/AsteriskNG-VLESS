@@ -61,7 +61,10 @@ import engine.proxy.latency.ProxyServerLatencyTestMode
 import engine.proxy.latency.ProxyServerLatencyTestResult
 import features.proxy.server.list.ProxyServerEditResultHandler
 import features.proxy.server.list.proxyServerListMessages
+import features.proxy.server.usecase.CertificateCheck
 import features.proxy.server.usecase.TlsCertFingerprintFetcher
+import features.proxy.server.usecase.TlsCertFingerprintInfo
+import features.proxy.server.usecase.compareWithSaved
 import features.vless.VlessNodeSummary
 import features.vless.parseAndValidateVlessUri
 import kotlinx.coroutines.launch
@@ -115,6 +118,7 @@ fun VlessNodesScreen(
     var isDeletingNode by remember { mutableStateOf(false) }
     var isFetchingCertPin by remember { mutableStateOf(false) }
     var fetchedCertStatus by remember { mutableStateOf<String?>(null) }
+    var certToConfirm by remember { mutableStateOf<TlsCertFingerprintInfo?>(null) }
     val latencyResults = remember { mutableStateMapOf<Int, ProxyServerLatencyTestResult>() }
 
     val filteredServers = remember(state.servers, searchQuery) {
@@ -380,7 +384,7 @@ fun VlessNodesScreen(
                         TextAction(
                             label = when {
                                 isFetchingCertPin -> "Reading the certificate…"
-                                parsedNode.parms.pcs.isNullOrBlank() -> "Trust this server's certificate"
+                                parsedNode.parms.pcs.isNullOrBlank() -> "Check this server's certificate"
                                 else -> "Certificate trusted. Read it again"
                             },
                             enabled = !isFetchingCertPin && target != null,
@@ -393,12 +397,19 @@ fun VlessNodesScreen(
                                     try {
                                         val result = TlsCertFingerprintFetcher.fetch(host, port, sni)
                                         result.onSuccess { info ->
-                                            importUriDraft = TlsCertFingerprintFetcher.applyPinToVlessUri(
-                                                importUriDraft,
-                                                info.sha256Hex,
-                                            )
-                                            fetchedCertStatus = "Pinned. Fingerprint starts with ${info.sha256Hex.take(12)}, name ${info.sni}."
-                                            services.tipNotifier.show("Certificate saved in the link")
+                                            if (TlsCertFingerprintFetcher.extractTargetFromVlessUri(importUriDraft) != target) {
+                                                fetchedCertStatus = "The link changed. Check it again."
+                                                return@onSuccess
+                                            }
+                                            fetchedCertStatus = null
+                                            when (info.compareWithSaved(parsedNode.parms.pcs)) {
+                                                CertificateCheck.SameAsSaved ->
+                                                    fetchedCertStatus = "It's the certificate you trust."
+                                                CertificateCheck.AlreadyValid ->
+                                                    fetchedCertStatus = "This certificate is already valid. You don't need to trust it yourself."
+                                                CertificateCheck.New, CertificateCheck.Changed ->
+                                                    certToConfirm = info
+                                            }
                                         }.onFailure { err ->
                                             fetchedCertStatus = "Couldn't read it: ${err.message?.take(60) ?: err.javaClass.simpleName}"
                                         }
@@ -418,7 +429,7 @@ fun VlessNodesScreen(
                                 text = statusText,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = when {
-                                    statusText.startsWith("Pinned") -> colors.accent
+                                    statusText.startsWith("Trusted") -> colors.accent
                                     statusText.startsWith("Couldn't") -> colors.danger
                                     else -> colors.muted
                                 },
@@ -435,7 +446,7 @@ fun VlessNodesScreen(
                             text = if (inferredVcn.isNotBlank()) {
                                 "This link turned certificate checks off. Asterisk will check for the name $inferredVcn instead."
                             } else {
-                                "This link turned certificate checks off, which Xray no longer allows. If the server signs its own certificate, trust it above."
+                                "This link turned certificate checks off, which Xray no longer allows. If the server made its own certificate, check it above."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.warning,
@@ -477,6 +488,23 @@ fun VlessNodesScreen(
                 Spacer(modifier = Modifier.height(14.dp))
             }
         }
+    }
+
+    certToConfirm?.let { info ->
+        val savedPins = parseAndValidateVlessUri(importUriDraft).getOrNull()?.parms?.pcs
+        TrustCertificateDialog(
+            info = info,
+            changed = info.compareWithSaved(savedPins) == CertificateCheck.Changed,
+            onTrust = {
+                importUriDraft = TlsCertFingerprintFetcher.applyPinToVlessUri(importUriDraft, info.sha256Hex)
+                fetchedCertStatus = "Trusted. Add the server to keep it."
+                certToConfirm = null
+            },
+            onDismiss = {
+                fetchedCertStatus = "Not trusted. Nothing was changed."
+                certToConfirm = null
+            },
+        )
     }
 
     pendingDeleteNode?.let { targetNode ->

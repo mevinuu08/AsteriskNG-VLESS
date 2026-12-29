@@ -401,10 +401,11 @@ fun VlessHomeScreen(
             if (state.isRootMode && state.activeNormalVpn.hasActiveNormalVpn) {
                 ListRow(
                     title = "Another VPN is on",
-                    detail = if (state.normalVpnCoexistenceEnabled) {
-                        "Asterisk is leaving ${state.activeNormalVpn.interfaceNames.joinToString()} alone."
-                    } else {
-                        "Asterisk isn't set to work alongside it."
+                    detail = when {
+                        !state.normalVpnCoexistenceEnabled -> "Asterisk isn't set to work alongside it."
+                        state.activeNormalVpn.netMergeInstalled && !state.netMergeCoexistenceEnabled ->
+                            "NetMerge's own traffic goes through Asterisk. If NetMerge stops working, change that in Settings."
+                        else -> "Asterisk is leaving ${state.activeNormalVpn.interfaceNames.joinToString()} alone."
                     },
                     onClick = onNavigateToSettings,
                 )

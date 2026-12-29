@@ -21,6 +21,7 @@ class VlessFoundationTest {
         assertEquals(RunModeVpnService, state.runMode)
         assertTrue(state.enableRootDeepSleep)
         assertTrue(state.enableNormalVpnCoexistence)
+        assertFalse(state.enableNetMergeCoexistence)
         assertFalse(state.enableTrafficStatsNotification)
         assertFalse(state.enableMux)
     }
