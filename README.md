@@ -1,10 +1,21 @@
 <div align="center">
 
-<img src="docs/images/icon.png" width="112" alt="">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-en-dark.webp">
+  <img src="docs/images/hero-en-light.webp" width="860" alt="AsteriskNG: VLESS for your phone and your computer. The app connected, on a phone and on a computer.">
+</picture>
 
-# AsteriskNG
+<br><br>
 
 A VLESS client for Android, Windows, macOS and Linux.<br>It runs on Xray, and on Android it works with or without root.
+
+<a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-android-arm64.apk"><img src="docs/images/get-android.webp" width="160" alt="Download for Android"></a>
+<a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-windows-x64.zip"><img src="docs/images/get-windows.webp" width="160" alt="Download for Windows"></a>
+<a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-macos-arm64.zip"><img src="docs/images/get-mac-arm.webp" width="160" alt="Download for Mac (Apple)"></a>
+<a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-macos-x64.zip"><img src="docs/images/get-mac-intel.webp" width="160" alt="Download for Mac (Intel)"></a>
+<a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-x64.deb"><img src="docs/images/get-linux.webp" width="160" alt="Download for Linux (.deb)"></a>
+
+<sub>Linux on ARM: <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-arm64.deb">.deb</a>, <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-arm64.tar.gz">.tar.gz</a> &nbsp;·&nbsp; Other Linux: <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-x64.tar.gz">.tar.gz</a> &nbsp;·&nbsp; <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases">Older versions and checksums</a></sub>
 
 <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest"><img src="https://img.shields.io/github/v/release/mevinuu08/AsteriskNG-VLESS?style=flat-square&color=356A4B&label=release" alt="Latest release"></a>
 <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/mevinuu08/AsteriskNG-VLESS/build.yml?branch=main&style=flat-square&label=build" alt="Build status"></a>
@@ -12,31 +23,57 @@ A VLESS client for Android, Windows, macOS and Linux.<br>It runs on Xray, and on
 
 <b>English</b> · <a href="README_zh_CN.md">简体中文</a> · <a href="README_ru.md">Русский</a> · <a href="README_vi.md">Tiếng Việt</a>
 
+</div>
+
 <br>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screens-dark.png">
-  <img src="docs/images/screens-light.png" width="860" alt="The Connect, Servers and Settings screens">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.webp">
+  <img src="docs/images/settings-light.webp" width="400" align="right" alt="The run modes in Settings">
 </picture>
 
-</div>
+### Works without root
 
-## Download
+It uses the normal Android VPN, so nothing has to be unlocked. Rooted phones get three more modes, and TPROXY uses the least battery.
 
-| Your device | File |
-|---|---|
-| Android | [AsteriskNG-android-arm64.apk](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-android-arm64.apk) |
-| Windows | [AsteriskNG-windows-x64.zip](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-windows-x64.zip) |
-| Mac, Apple chip | [AsteriskNG-macos-arm64.zip](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-macos-arm64.zip) |
-| Mac, Intel chip | [AsteriskNG-macos-x64.zip](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-macos-x64.zip) |
-| Ubuntu, Debian | [AsteriskNG-linux-x64.deb](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-x64.deb) |
-| Ubuntu, Debian on ARM | [AsteriskNG-linux-arm64.deb](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-arm64.deb) |
-| Other Linux | [AsteriskNG-linux-x64.tar.gz](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-x64.tar.gz) |
-| Other Linux on ARM | [AsteriskNG-linux-arm64.tar.gz](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-arm64.tar.gz) |
+[How the modes differ](docs/advanced.md)
 
-Android needs version 8 or newer and a 64-bit ARM processor, which nearly every phone has. Older versions and checksums are on the [releases page](https://github.com/mevinuu08/AsteriskNG-VLESS/releases).
+<br clear="both"><br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/apps-dark.webp">
+  <img src="docs/images/apps-light.webp" width="400" align="left" alt="The choice of apps that use the VPN">
+</picture>
+
+### You choose the apps
+
+Send every app through the VPN, only the ones you pick, or all but a few.
+
+<br clear="both"><br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/servers-dark.webp">
+  <img src="docs/images/servers-light.webp" width="400" align="right" alt="The list of servers">
+</picture>
+
+### Add a server in seconds
+
+Paste a <code>vless://</code> link or scan its QR code. A subscription adds a whole list at once, and one tap tests them all.
+
+<br clear="both"><br>
+
+### Also inside
+
+- **Easy on the battery.** Nothing is checked in the background unless you turn it on.
+- **See your connection.** Ping, public address, speed and data used this month.
+- **Keep mobile data awake.** An optional small request stops some networks from putting the connection to sleep.
+- **Light and dark.** It follows your system.
+
+On a computer, the app sets the system proxy. Browsers follow it, but games and some other apps don't.
 
 ## Getting started
+
+Android needs version 8 or newer and a 64-bit ARM processor, which nearly every phone has.
 
 1. Install the app and open it.
 2. Tap **Add a server**, then paste a `vless://` link or scan its QR code.
@@ -48,17 +85,6 @@ The computer apps aren't signed by a registered developer, so Windows and macOS 
 
 - **Windows:** choose **More info**, then **Run anyway**.
 - **Mac:** open it once, then go to **System Settings > Privacy & Security** and choose **Open Anyway**.
-
-## What it does
-
-- **Works without root.** Rooted phones can also use TPROXY, TUN2SOCKS or BPF2SOCKS. [How they differ](docs/advanced.md#run-modes)
-- **Choose which apps use the VPN.** All of them, only some, or all but some.
-- **Go easy on the battery.** It checks nothing in the background unless you turn that on, and can pause while a rooted phone is idle.
-- **See how you're connected.** Ping, public address, speed and data used this month.
-- **Keep servers up to date.** Add a subscription and refresh it when you like.
-- **Keep mobile data awake.** An optional small request stops some networks from putting the connection to sleep.
-
-On a computer, the app sets the system proxy. Browsers follow it, but games and some other apps don't.
 
 ## Check your download
 

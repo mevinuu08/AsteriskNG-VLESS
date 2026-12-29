@@ -1,10 +1,21 @@
 <div align="center">
 
-<img src="docs/images/icon.png" width="112" alt="">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-zh-dark.webp">
+  <img src="docs/images/hero-zh-light.webp" width="860" alt="AsteriskNG：手机和电脑都能用的 VLESS 客户端。图中为手机和电脑上的已连接界面。">
+</picture>
 
-# AsteriskNG
+<br><br>
 
 适用于 Android、Windows、macOS 和 Linux 的 VLESS 客户端。<br>基于 Xray，在 Android 上有无 root 均可使用。
+
+<a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-android-arm64.apk"><img src="docs/images/get-android.webp" width="160" alt="下载 Android"></a>
+<a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-windows-x64.zip"><img src="docs/images/get-windows.webp" width="160" alt="下载 Windows"></a>
+<a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-macos-arm64.zip"><img src="docs/images/get-mac-arm-zh.webp" width="160" alt="下载 Mac (Apple)"></a>
+<a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-macos-x64.zip"><img src="docs/images/get-mac-intel-zh.webp" width="160" alt="下载 Mac (Intel)"></a>
+<a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-x64.deb"><img src="docs/images/get-linux.webp" width="160" alt="下载 Linux (.deb)"></a>
+
+<sub>Linux（ARM）: <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-arm64.deb">.deb</a>, <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-arm64.tar.gz">.tar.gz</a> &nbsp;·&nbsp; 其他 Linux: <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-x64.tar.gz">.tar.gz</a> &nbsp;·&nbsp; <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases">旧版本和校验和</a></sub>
 
 <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest"><img src="https://img.shields.io/github/v/release/mevinuu08/AsteriskNG-VLESS?style=flat-square&color=356A4B&label=release" alt="Latest release"></a>
 <a href="https://github.com/mevinuu08/AsteriskNG-VLESS/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/mevinuu08/AsteriskNG-VLESS/build.yml?branch=main&style=flat-square&label=build" alt="Build status"></a>
@@ -12,31 +23,57 @@
 
 <a href="README.md">English</a> · <b>简体中文</b> · <a href="README_ru.md">Русский</a> · <a href="README_vi.md">Tiếng Việt</a>
 
+</div>
+
 <br>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screens-dark.png">
-  <img src="docs/images/screens-light.png" width="860" alt="连接、服务器和设置界面">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.webp">
+  <img src="docs/images/settings-light.webp" width="400" align="right" alt="设置中的运行模式">
 </picture>
 
-</div>
+### 无需 root
 
-## 下载
+使用 Android 自带的 VPN 功能，无需改动手机。已 root 的手机还可以选择另外三种模式，其中 TPROXY 最省电。
 
-| 设备 | 文件 |
-|---|---|
-| Android | [AsteriskNG-android-arm64.apk](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-android-arm64.apk) |
-| Windows | [AsteriskNG-windows-x64.zip](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-windows-x64.zip) |
-| Mac（Apple 芯片） | [AsteriskNG-macos-arm64.zip](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-macos-arm64.zip) |
-| Mac（Intel 芯片） | [AsteriskNG-macos-x64.zip](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-macos-x64.zip) |
-| Ubuntu、Debian | [AsteriskNG-linux-x64.deb](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-x64.deb) |
-| Ubuntu、Debian（ARM） | [AsteriskNG-linux-arm64.deb](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-arm64.deb) |
-| 其他 Linux | [AsteriskNG-linux-x64.tar.gz](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-x64.tar.gz) |
-| 其他 Linux（ARM） | [AsteriskNG-linux-arm64.tar.gz](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-arm64.tar.gz) |
+[各模式的区别](docs/advanced_zh_CN.md)
 
-Android 需要 8.0 或更高版本以及 64 位 ARM 处理器。旧版本和校验和见[发布页面](https://github.com/mevinuu08/AsteriskNG-VLESS/releases)。
+<br clear="both"><br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/apps-dark.webp">
+  <img src="docs/images/apps-light.webp" width="400" align="left" alt="选择使用 VPN 的应用">
+</picture>
+
+### 自己选择应用
+
+可以让所有应用使用 VPN，也可以只选几个，或排除几个。
+
+<br clear="both"><br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/servers-dark.webp">
+  <img src="docs/images/servers-light.webp" width="400" align="right" alt="服务器列表">
+</picture>
+
+### 几秒添加服务器
+
+粘贴 <code>vless://</code> 链接或扫描二维码。订阅可以一次添加整个列表，点一下就能测试全部服务器。
+
+<br clear="both"><br>
+
+### 其他功能
+
+- **省电。** 除非您开启，否则不会在后台做任何检测。
+- **连接状态一目了然。** 延迟、公网地址、速度和本月流量。
+- **保持移动数据活跃。** 可选的小请求可防止部分网络让连接休眠。
+- **浅色与深色。** 跟随系统设置。
+
+在电脑上，应用会设置系统代理。浏览器会使用它，但游戏和部分应用不会。
 
 ## 开始使用
+
+Android 需要 8.0 或更高版本以及 64 位 ARM 处理器，绝大多数手机都符合。
 
 1. 安装并打开应用。
 2. 点按 **Add a server**，粘贴 `vless://` 链接或扫描二维码。
@@ -49,87 +86,14 @@ Android 需要 8.0 或更高版本以及 64 位 ARM 处理器。旧版本和校�
 - **Windows：** 选择“更多信息”，然后选择“仍要运行”。
 - **Mac：** 先打开一次，再到“系统设置 > 隐私与安全性”中选择“仍要打开”。
 
-## 运行模式
+## 更多
 
-### VPN Service
-
-- 无需 root 权限。
-- 使用 Android `VpnService`。
-
-### TPROXY(ROOT)
-
-- 通过 libsu 直接运行本地 Xray 可执行文件。
-- 使用 iptables 和策略路由处理透明代理流量。
-
-### TUN2SOCKS(ROOT)
-
-- 通过 libsu 直接运行本地 Xray 可执行文件。
-- 使用 `hev-socks5-tunnel` 创建 TUN 设备并将流量送入 Xray SOCKS5 入站
-
-### BPF2SOCKS(ROOT)
-
-- 通过 libsu 直接运行本地 Xray 可执行文件。
-- 使用 `bpf2socks` 劫持流量并送入 Xray SOCKS5 入站。
-- 是否可用取决于设备内核 eBPF 支持情况。
-
-### asteriskd
-
-- 监听本地 IPv4/IPv6 地址和热点接口变化，并刷新相应的 iptables 规则或 BPF map。
-- 服务停止时清理当前 ROOT 模式负责的网络规则。
-
-## 增强模块
-
-[AsteriskEnhance](https://github.com/Asterisk4Magisk/AsteriskEnhance) 是可选的增强模块，可让系统 DNS 按应用名单分流并隔离解析缓存。需要 ROOT 和 Zygisk Next，支持 TPROXY、TUN2SOCKS 和 BPF2SOCKS。可在设置中开启 **应用名单增强** 并按提示安装，安装或更新后需重启设备。
-
-## 资源文件
-
-- 资源文件存储在应用私有的 `files/xray` 目录。
-- 自定义资源可在本地添加或替换，也可通过配置的 URL 更新。
-
-## 广播控制
-
-在设置中开启 **广播控制** 后，显式指定以下接收器发送广播。Action 前缀为 `org.asterisk.zcc.ang.action.`。
-
-| 操作 | Action 后缀 |
-| --- | --- |
-| 启动代理 | `PROXY_START` |
-| 停止代理 | `PROXY_STOP` |
-| 切换代理启停 | `PROXY_TOGGLE` |
-| 更新全部 URL 订阅 | `SUBSCRIPTION_UPDATE` |
-| 取消广播订阅更新 | `SUBSCRIPTION_UPDATE_CANCEL` |
-| 更新全部资源 | `RESOURCE_UPDATE` |
-| 取消资源更新 | `RESOURCE_UPDATE_CANCEL` |
-
-```sh
-adb shell am broadcast -n org.asterisk.zcc.ang/features.automation.BroadcastControlReceiver -a org.asterisk.zcc.ang.action.SUBSCRIPTION_UPDATE
-```
-
-订阅更新跳过本地项，取消时保留已完成结果及定时更新配置。资源更新沿用资源管理中的当前配置，取消资源更新会同时清空其共享队列。同类更新执行期间，重复命令会合并。
-
-更新在后台执行，不会启动代理。广播送达不代表更新完成，结果请查看应用日志的 `BroadcastControl` 标签。
-
-## 开发
-
-构建说明（英文）：[docs/building.md](docs/building.md)
-
-## 许可
-
-[GPL-3.0](LICENSE)
+- [高级用法](docs/advanced_zh_CN.md)：运行模式、资源文件、广播控制
+- [从源码构建](docs/building.md)（英文）
+- [报告问题](https://github.com/mevinuu08/AsteriskNG-VLESS/issues)
 
 ## 致谢
 
-基于 [AsteriskNG](https://github.com/Asterisk4Magisk/AsteriskNG)（Asterisk4Magisk）。
+基于 Asterisk4Magisk 的 [AsteriskNG](https://github.com/Asterisk4Magisk/AsteriskNG)，并使用了 [Xray-core](https://github.com/XTLS/Xray-core), [AndroidLibXrayLite](https://github.com/Asterisk4Magisk/AndroidLibXrayLite), [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel), [libsu](https://github.com/topjohnwu/libsu), [miuix](https://github.com/compose-miuix-ui/miuix), [v2rayNG](https://github.com/2dust/v2rayNG), [v2ray-rules-dat](https://github.com/Loyalsoldier/v2ray-rules-dat), [geoip](https://github.com/v2fly/geoip), [domain-list-community](https://github.com/v2fly/domain-list-community), [Iran-v2ray-rules](https://github.com/Chocolate4U/Iran-v2ray-rules), [russia-v2ray-rules-dat](https://github.com/runetfreedom/russia-v2ray-rules-dat), [china-ip-list](https://github.com/mayaxcn/china-ip-list), [husi](https://github.com/xchacha20-poly1305/husi)。
 
-- [@XTLS/Xray-core](https://github.com/XTLS/Xray-core)
-- [@Asterisk4Magisk/AndroidLibXrayLite](https://github.com/Asterisk4Magisk/AndroidLibXrayLite)
-- [@heiher/hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel)
-- [@topjohnwu/libsu](https://github.com/topjohnwu/libsu)
-- [@compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix)
-- [@2dust/v2rayNG](https://github.com/2dust/v2rayNG)
-- [@Loyalsoldier/v2ray-rules-dat](https://github.com/Loyalsoldier/v2ray-rules-dat)
-- [@v2fly/geoip](https://github.com/v2fly/geoip)
-- [@v2fly/domain-list-community](https://github.com/v2fly/domain-list-community)
-- [@Chocolate4U/Iran-v2ray-rules](https://github.com/Chocolate4U/Iran-v2ray-rules)
-- [@runetfreedom/russia-v2ray-rules-dat](https://github.com/runetfreedom/russia-v2ray-rules-dat)
-- [@mayaxcn/china-ip-list](https://github.com/mayaxcn/china-ip-list)
-- [@xchacha20-poly1305/husi](https://github.com/xchacha20-poly1305/husi)
+许可证：[GPL-3.0](LICENSE)
