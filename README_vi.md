@@ -1,16 +1,53 @@
-[English](README.md) | [简体中文](README_zh_CN.md) | [Русский](README_ru.md) | Tiếng Việt
+<div align="center">
+
+<img src="docs/images/icon.png" width="112" alt="">
 
 # AsteriskNG
 
-Ứng dụng khách Xray với giao diện đồ họa cho Android.
+Ứng dụng VLESS cho Android, Windows, macOS và Linux.<br>Chạy trên Xray, dùng được trên Android có hoặc không có root.
 
-## Google Play
+<a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest"><img src="https://img.shields.io/github/v/release/mevinuu08/AsteriskNG-VLESS?style=flat-square&color=356A4B&label=release" alt="Latest release"></a>
+<a href="https://github.com/mevinuu08/AsteriskNG-VLESS/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/mevinuu08/AsteriskNG-VLESS/build.yml?branch=main&style=flat-square&label=build" alt="Build status"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-356A4B?style=flat-square" alt="GPL-3.0 license"></a>
 
-Bạn đã có thể thử nghiệm AsteriskNG trên Google Play. Hãy [tham gia nhóm thử nghiệm](https://groups.google.com/g/asterisk4magisk) trước, sau đó [đăng ký trên Google Play](https://play.google.com/apps/testing/org.asterisk.zcc.ang).
+<a href="README.md">English</a> · <a href="README_zh_CN.md">简体中文</a> · <a href="README_ru.md">Русский</a> · <b>Tiếng Việt</b>
 
-## Kênh Telegram
+<br>
 
-[Asterisk4Magisk](https://t.me/Asterisk4Magisk)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screens-dark.png">
+  <img src="docs/images/screens-light.png" width="860" alt="Màn hình kết nối, máy chủ và cài đặt">
+</picture>
+
+</div>
+
+## Tải xuống
+
+| Thiết bị | Tệp |
+|---|---|
+| Android | [AsteriskNG-android-arm64.apk](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-android-arm64.apk) |
+| Windows | [AsteriskNG-windows-x64.zip](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-windows-x64.zip) |
+| Mac chip Apple | [AsteriskNG-macos-arm64.zip](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-macos-arm64.zip) |
+| Mac chip Intel | [AsteriskNG-macos-x64.zip](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-macos-x64.zip) |
+| Ubuntu, Debian | [AsteriskNG-linux-x64.deb](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-x64.deb) |
+| Ubuntu, Debian trên ARM | [AsteriskNG-linux-arm64.deb](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-arm64.deb) |
+| Linux khác | [AsteriskNG-linux-x64.tar.gz](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-x64.tar.gz) |
+| Linux khác trên ARM | [AsteriskNG-linux-arm64.tar.gz](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-arm64.tar.gz) |
+
+Cần Android 8 trở lên và bộ xử lý ARM 64-bit. Các phiên bản cũ và mã kiểm tra có tại [trang phát hành](https://github.com/mevinuu08/AsteriskNG-VLESS/releases).
+
+## Bắt đầu
+
+1. Cài đặt và mở ứng dụng.
+2. Chạm **Add a server**, dán liên kết `vless://` hoặc quét mã QR.
+3. Chạm **Connect**. Khi Android hỏi về VPN, chọn **OK**.
+
+Ứng dụng không kèm máy chủ. Bạn cần máy chủ riêng hoặc liên kết từ người có máy chủ.
+
+Bản cho máy tính chưa được ký bởi nhà phát triển đã đăng ký, nên hệ thống sẽ cảnh báo ở lần mở đầu tiên:
+
+- **Windows:** chọn “More info”, rồi chọn “Run anyway”.
+- **Mac:** mở ứng dụng một lần, rồi vào “System Settings > Privacy & Security” và chọn “Open Anyway”.
 
 ## Chế độ hoạt động
 
@@ -73,33 +110,15 @@ Cập nhật chạy trong nền mà không khởi động proxy. Broadcast đã 
 
 ## Phát triển
 
-Khởi tạo các submodule trước khi biên dịch:
-
-```bash
-git submodule update --init --recursive
-```
-
-Mở thư mục gốc của dự án trong Android Studio, hoặc biên dịch bằng Gradle wrapper:
-
-```powershell
-.\gradlew.bat assembleDebug
-```
-
-Trên macOS hoặc Linux:
-
-```bash
-./gradlew assembleDebug
-```
-
-Quá trình biên dịch tải xuống AAR AndroidLibXrayLite với phiên bản cố định, biên dịch các submodule native và tạo APK riêng cho từng ABI cùng với APK universal.
-
-Phiên bản Android NDK được cố định bằng `ProjectConfig.NDK_VERSION` trong [`buildSrc/src/main/kotlin/BuildConfig.kt`](buildSrc/src/main/kotlin/BuildConfig.kt). Hãy cài đặt phiên bản này qua SDK Manager.
+Hướng dẫn build (tiếng Anh): [docs/building.md](docs/building.md)
 
 ## Giấy phép
 
 [GPL-3.0](LICENSE)
 
 ## Ghi nhận đóng góp
+
+Dựa trên [AsteriskNG](https://github.com/Asterisk4Magisk/AsteriskNG) của Asterisk4Magisk.
 
 - [@XTLS/Xray-core](https://github.com/XTLS/Xray-core)
 - [@Asterisk4Magisk/AndroidLibXrayLite](https://github.com/Asterisk4Magisk/AndroidLibXrayLite)

@@ -1,134 +1,81 @@
-English | [简体中文](README_zh_CN.md) | [Русский](README_ru.md) | [Tiếng Việt](README_vi.md)
+<div align="center">
+
+<img src="docs/images/icon.png" width="112" alt="">
 
 # AsteriskNG
 
-Android Xray GUI client.
+A VLESS client for Android, Windows, macOS and Linux.<br>It runs on Xray, and on Android it works with or without root.
+
+<a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest"><img src="https://img.shields.io/github/v/release/mevinuu08/AsteriskNG-VLESS?style=flat-square&color=356A4B&label=release" alt="Latest release"></a>
+<a href="https://github.com/mevinuu08/AsteriskNG-VLESS/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/mevinuu08/AsteriskNG-VLESS/build.yml?branch=main&style=flat-square&label=build" alt="Build status"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-356A4B?style=flat-square" alt="GPL-3.0 license"></a>
+
+<b>English</b> · <a href="README_zh_CN.md">简体中文</a> · <a href="README_ru.md">Русский</a> · <a href="README_vi.md">Tiếng Việt</a>
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screens-dark.png">
+  <img src="docs/images/screens-light.png" width="860" alt="The Connect, Servers and Settings screens">
+</picture>
+
+</div>
 
 ## Download
 
-Get the app for Android, Windows, macOS and Linux from [Releases](https://github.com/mevinuu08/AsteriskNG-VLESS/releases). The Android app works with or without root.
+| Your device | File |
+|---|---|
+| Android | [AsteriskNG-android-arm64.apk](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-android-arm64.apk) |
+| Windows | [AsteriskNG-windows-x64.zip](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-windows-x64.zip) |
+| Mac, Apple chip | [AsteriskNG-macos-arm64.zip](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-macos-arm64.zip) |
+| Mac, Intel chip | [AsteriskNG-macos-x64.zip](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-macos-x64.zip) |
+| Ubuntu, Debian | [AsteriskNG-linux-x64.deb](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-x64.deb) |
+| Ubuntu, Debian on ARM | [AsteriskNG-linux-arm64.deb](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-arm64.deb) |
+| Other Linux | [AsteriskNG-linux-x64.tar.gz](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-x64.tar.gz) |
+| Other Linux on ARM | [AsteriskNG-linux-arm64.tar.gz](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-arm64.tar.gz) |
 
-## Google Play
+Android needs version 8 or newer and a 64-bit ARM processor, which nearly every phone has. Older versions and checksums are on the [releases page](https://github.com/mevinuu08/AsteriskNG-VLESS/releases).
 
-AsteriskNG is now available for testing on Google Play. [Join the test group](https://groups.google.com/g/asterisk4magisk) first, then [sign up on Google Play](https://play.google.com/apps/testing/org.asterisk.zcc.ang).
+## Getting started
 
-## Telegram Channel
+1. Install the app and open it.
+2. Tap **Add a server**, then paste a `vless://` link or scan its QR code.
+3. Tap **Connect**. On Android, choose **OK** when the phone asks to allow the VPN.
 
-[Asterisk4Magisk](https://t.me/Asterisk4Magisk)
+You need your own server or a link from someone who runs one. The app doesn't come with any.
 
-## Run Modes
+The computer apps aren't signed by a registered developer, so Windows and macOS warn the first time:
 
-### VPN Service
+- **Windows:** choose **More info**, then **Run anyway**.
+- **Mac:** open it once, then go to **System Settings > Privacy & Security** and choose **Open Anyway**.
 
-- Works without root permission. New installs start in this mode.
-- Uses Android `VpnService`.
+## What it does
 
-### TPROXY(ROOT)
+- **Works without root.** Rooted phones can also use TPROXY, TUN2SOCKS or BPF2SOCKS. [How they differ](docs/advanced.md#run-modes)
+- **Choose which apps use the VPN.** All of them, only some, or all but some.
+- **Go easy on the battery.** It checks nothing in the background unless you turn that on, and can pause while a rooted phone is idle.
+- **See how you're connected.** Ping, public address, speed and data used this month.
+- **Keep servers up to date.** Add a subscription and refresh it when you like.
+- **Keep mobile data awake.** An optional small request stops some networks from putting the connection to sleep.
 
-- Runs the local Xray executable directly with libsu.
-- Uses iptables and policy routing for transparent proxy traffic.
+On a computer, the app sets the system proxy. Browsers follow it, but games and some other apps don't.
 
-### TUN2SOCKS(ROOT)
+## Check your download
 
-- Runs the local Xray executable directly with libsu.
-- Uses `hev-socks5-tunnel` to create a TUN device and send traffic to the Xray SOCKS5 inbound.
-
-### BPF2SOCKS(ROOT)
-
-- Runs the local Xray executable directly with libsu.
-- Uses `bpf2socks` to capture traffic and send it to the Xray SOCKS5 inbound.
-- Availability depends on eBPF support in the device kernel.
-
-### asteriskd
-
-- Watches local IPv4/IPv6 addresses and tethering interfaces, then refreshes the relevant iptables rules or BPF maps.
-- Cleans up networking rules owned by the active ROOT mode when the service stops.
-
-## Enhancement Module
-
-[AsteriskEnhance](https://github.com/Asterisk4Magisk/AsteriskEnhance) is an optional module that routes system DNS according to the application list and isolates resolver caches. It requires ROOT and Zygisk Next and supports TPROXY, TUN2SOCKS, and BPF2SOCKS. Enable **Application list enhancement** in settings and follow the installation prompts; reboot after installation or updates.
-
-## Resource Files
-
-- Resource files are stored in the app-private `files/xray` directory.
-- Custom resources can be added or replaced locally and updated from configured URLs.
-
-## Broadcast Control
-
-Enable **Broadcast Control** in settings, then send an explicit broadcast to the receiver below. Actions use the `org.asterisk.zcc.ang.action.` prefix.
-
-| Operation | Action suffix |
-| --- | --- |
-| Start proxy | `PROXY_START` |
-| Stop proxy | `PROXY_STOP` |
-| Toggle proxy | `PROXY_TOGGLE` |
-| Update all URL subscriptions | `SUBSCRIPTION_UPDATE` |
-| Cancel broadcast subscription update | `SUBSCRIPTION_UPDATE_CANCEL` |
-| Update all resources | `RESOURCE_UPDATE` |
-| Cancel resource updates | `RESOURCE_UPDATE_CANCEL` |
+The Android app is built on GitHub from the code here, and every native file inside it gets a public build proof. To check one, unzip the APK and run:
 
 ```sh
-adb shell am broadcast -n org.asterisk.zcc.ang/features.automation.BroadcastControlReceiver -a org.asterisk.zcc.ang.action.SUBSCRIPTION_UPDATE
+gh attestation verify lib/arm64-v8a/libasterisk_keepalive.so --repo mevinuu08/AsteriskNG-VLESS
 ```
 
-Subscription updates skip local entries; cancellation preserves completed results and scheduled update settings. Resources use the current Resource Management configuration; resource cancellation also clears its shared queue. Repeated update commands of the same kind are merged while running.
+## More
 
-Updates run in the background without starting the proxy. Broadcast delivery does not mean the update has finished; check the `BroadcastControl` app logs for results.
-
-## Development
-
-Initialize submodules before building:
-
-```bash
-git submodule update --init --recursive
-```
-
-Open the project root in Android Studio, or build it with Gradle wrapper:
-
-```powershell
-.\gradlew.bat assembleDebug
-```
-
-On macOS or Linux:
-
-```bash
-./gradlew assembleDebug
-```
-
-The build downloads the pinned AndroidLibXrayLite AAR, builds the native submodules, and produces ABI split APKs plus a universal APK.
-
-Debug builds carry the application id `org.asterisk.zcc.ang.debug` and a DEV-badged launcher icon (`app/src/debug/res`), so a debug build installs alongside a release build.
-
-The Android NDK version is pinned by `ProjectConfig.NDK_VERSION` in [`buildSrc/src/main/kotlin/BuildConfig.kt`](buildSrc/src/main/kotlin/BuildConfig.kt). Install that version through SDK Manager.
-
-### Desktop
-
-`desktop/` is a VLESS client for Windows, macOS and Linux. It shares the server, link and Xray config code with the Android app and runs the official Xray program. While connected it changes the computer's proxy setting, so apps that ignore that setting are not covered.
-
-```sh
-./gradlew :desktop:test :desktop:stage
-pip install -r desktop/packaging/requirements.txt
-python3 desktop/packaging/package.py --mac-signer /path/to/rcodesign
-```
-
-`package.py` needs `jlink` from JDK 25 and `dpkg-deb`, and builds the downloads for every system in `desktop/build/downloads`. Mac builds also need [rcodesign](https://github.com/indygreg/apple-platform-rs/releases). The downloads are not signed by a registered developer, so Windows and macOS warn when they are first opened.
-
-## License
-
-[GPL-3.0](LICENSE)
+- [Advanced use](docs/advanced.md): run modes, rule files, control from other apps
+- [Building from source](docs/building.md)
+- [Report a problem](https://github.com/mevinuu08/AsteriskNG-VLESS/issues)
 
 ## Credits
 
-- [@XTLS/Xray-core](https://github.com/XTLS/Xray-core)
-- [@Asterisk4Magisk/AndroidLibXrayLite](https://github.com/Asterisk4Magisk/AndroidLibXrayLite)
-- [@heiher/hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel)
-- [@topjohnwu/libsu](https://github.com/topjohnwu/libsu)
-- [@compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix)
-- [@2dust/v2rayNG](https://github.com/2dust/v2rayNG)
-- [@Loyalsoldier/v2ray-rules-dat](https://github.com/Loyalsoldier/v2ray-rules-dat)
-- [@v2fly/geoip](https://github.com/v2fly/geoip)
-- [@v2fly/domain-list-community](https://github.com/v2fly/domain-list-community)
-- [@Chocolate4U/Iran-v2ray-rules](https://github.com/Chocolate4U/Iran-v2ray-rules)
-- [@runetfreedom/russia-v2ray-rules-dat](https://github.com/runetfreedom/russia-v2ray-rules-dat)
-- [@mayaxcn/china-ip-list](https://github.com/mayaxcn/china-ip-list)
-- [@xchacha20-poly1305/husi](https://github.com/xchacha20-poly1305/husi)
+AsteriskNG VLESS is based on [AsteriskNG](https://github.com/Asterisk4Magisk/AsteriskNG) by Asterisk4Magisk. It also uses [Xray-core](https://github.com/XTLS/Xray-core), [AndroidLibXrayLite](https://github.com/Asterisk4Magisk/AndroidLibXrayLite), [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel), [libsu](https://github.com/topjohnwu/libsu), [miuix](https://github.com/compose-miuix-ui/miuix), [v2rayNG](https://github.com/2dust/v2rayNG), [v2ray-rules-dat](https://github.com/Loyalsoldier/v2ray-rules-dat), [geoip](https://github.com/v2fly/geoip), [domain-list-community](https://github.com/v2fly/domain-list-community), [Iran-v2ray-rules](https://github.com/Chocolate4U/Iran-v2ray-rules), [russia-v2ray-rules-dat](https://github.com/runetfreedom/russia-v2ray-rules-dat), [china-ip-list](https://github.com/mayaxcn/china-ip-list) and [husi](https://github.com/xchacha20-poly1305/husi).
+
+Licensed under [GPL-3.0](LICENSE).

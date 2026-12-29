@@ -1,16 +1,53 @@
-[English](README.md) | 简体中文 | [Русский](README_ru.md) | [Tiếng Việt](README_vi.md)
+<div align="center">
+
+<img src="docs/images/icon.png" width="112" alt="">
 
 # AsteriskNG
 
-Android Xray GUI 客户端。
+适用于 Android、Windows、macOS 和 Linux 的 VLESS 客户端。<br>基于 Xray，在 Android 上有无 root 均可使用。
 
-## Google Play
+<a href="https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest"><img src="https://img.shields.io/github/v/release/mevinuu08/AsteriskNG-VLESS?style=flat-square&color=356A4B&label=release" alt="Latest release"></a>
+<a href="https://github.com/mevinuu08/AsteriskNG-VLESS/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/mevinuu08/AsteriskNG-VLESS/build.yml?branch=main&style=flat-square&label=build" alt="Build status"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-356A4B?style=flat-square" alt="GPL-3.0 license"></a>
 
-AsteriskNG 已在 Google Play 开放测试。请先[加入测试群组](https://groups.google.com/g/asterisk4magisk)，再[前往 Google Play 报名](https://play.google.com/apps/testing/org.asterisk.zcc.ang)。
+<a href="README.md">English</a> · <b>简体中文</b> · <a href="README_ru.md">Русский</a> · <a href="README_vi.md">Tiếng Việt</a>
 
-## Telegram Channel
+<br>
 
-[Asterisk4Magisk](https://t.me/Asterisk4Magisk)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screens-dark.png">
+  <img src="docs/images/screens-light.png" width="860" alt="连接、服务器和设置界面">
+</picture>
+
+</div>
+
+## 下载
+
+| 设备 | 文件 |
+|---|---|
+| Android | [AsteriskNG-android-arm64.apk](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-android-arm64.apk) |
+| Windows | [AsteriskNG-windows-x64.zip](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-windows-x64.zip) |
+| Mac（Apple 芯片） | [AsteriskNG-macos-arm64.zip](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-macos-arm64.zip) |
+| Mac（Intel 芯片） | [AsteriskNG-macos-x64.zip](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-macos-x64.zip) |
+| Ubuntu、Debian | [AsteriskNG-linux-x64.deb](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-x64.deb) |
+| Ubuntu、Debian（ARM） | [AsteriskNG-linux-arm64.deb](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-arm64.deb) |
+| 其他 Linux | [AsteriskNG-linux-x64.tar.gz](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-x64.tar.gz) |
+| 其他 Linux（ARM） | [AsteriskNG-linux-arm64.tar.gz](https://github.com/mevinuu08/AsteriskNG-VLESS/releases/latest/download/AsteriskNG-linux-arm64.tar.gz) |
+
+Android 需要 8.0 或更高版本以及 64 位 ARM 处理器。旧版本和校验和见[发布页面](https://github.com/mevinuu08/AsteriskNG-VLESS/releases)。
+
+## 开始使用
+
+1. 安装并打开应用。
+2. 点按 **Add a server**，粘贴 `vless://` 链接或扫描二维码。
+3. 点按 **Connect**。Android 询问是否允许 VPN 时，选择**确定**。
+
+应用不提供服务器，您需要自己的服务器或他人提供的链接。
+
+电脑版未经注册开发者签名，首次打开时系统会发出警告：
+
+- **Windows：** 选择“更多信息”，然后选择“仍要运行”。
+- **Mac：** 先打开一次，再到“系统设置 > 隐私与安全性”中选择“仍要打开”。
 
 ## 运行模式
 
@@ -73,35 +110,15 @@ adb shell am broadcast -n org.asterisk.zcc.ang/features.automation.BroadcastCont
 
 ## 开发
 
-构建前初始化 submodule：
-
-```bash
-git submodule update --init --recursive
-```
-
-使用 Android Studio 打开项目根目录，或通过 Gradle wrapper 构建：
-
-```powershell
-.\gradlew.bat assembleDebug
-```
-
-macOS 或 Linux：
-
-```bash
-./gradlew assembleDebug
-```
-
-构建会下载固定版本的 AndroidLibXrayLite AAR，构建 native submodule，并生成 ABI split APK 和 universal APK。
-
-debug 版本使用 application id `org.asterisk.zcc.ang.debug`，并使用带 DEV 横幅的启动图标（`app/src/debug/res`），因此可以和 release 版本同时安装。
-
-Android NDK 版本由 [`buildSrc/src/main/kotlin/BuildConfig.kt`](buildSrc/src/main/kotlin/BuildConfig.kt) 中的 `ProjectConfig.NDK_VERSION` 固定。请通过 SDK Manager 安装该版本。
+构建说明（英文）：[docs/building.md](docs/building.md)
 
 ## 许可
 
 [GPL-3.0](LICENSE)
 
 ## 致谢
+
+基于 [AsteriskNG](https://github.com/Asterisk4Magisk/AsteriskNG)（Asterisk4Magisk）。
 
 - [@XTLS/Xray-core](https://github.com/XTLS/Xray-core)
 - [@Asterisk4Magisk/AndroidLibXrayLite](https://github.com/Asterisk4Magisk/AndroidLibXrayLite)
