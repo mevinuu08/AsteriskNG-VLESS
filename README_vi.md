@@ -100,6 +100,8 @@ Bản cho máy tính chưa được ký bởi nhà phát triển đã đăng ký
 
 <a href="https://github.com/webbingerteam-design"><img src="https://github.com/webbingerteam-design.png?size=96" width="48" height="48" align="middle" alt=""></a> &nbsp;<b><a href="https://github.com/webbingerteam-design">webbingerteam-design</a></b>
 
+<a href="https://github.com/claude"><img src="https://github.com/claude.png?size=96" width="48" height="48" align="middle" alt=""></a> &nbsp;<b><a href="https://github.com/claude">Claude</a></b> · trợ lý AI
+
 ## Ghi nhận đóng góp
 
 Dựa trên [AsteriskNG](https://github.com/Asterisk4Magisk/AsteriskNG) của Asterisk4Magisk. Ứng dụng cũng dùng [Xray-core](https://github.com/XTLS/Xray-core), [AndroidLibXrayLite](https://github.com/Asterisk4Magisk/AndroidLibXrayLite), [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel), [libsu](https://github.com/topjohnwu/libsu), [miuix](https://github.com/compose-miuix-ui/miuix), [v2rayNG](https://github.com/2dust/v2rayNG), [v2ray-rules-dat](https://github.com/Loyalsoldier/v2ray-rules-dat), [geoip](https://github.com/v2fly/geoip), [domain-list-community](https://github.com/v2fly/domain-list-community), [Iran-v2ray-rules](https://github.com/Chocolate4U/Iran-v2ray-rules), [russia-v2ray-rules-dat](https://github.com/runetfreedom/russia-v2ray-rules-dat), [china-ip-list](https://github.com/mayaxcn/china-ip-list), [husi](https://github.com/xchacha20-poly1305/husi).

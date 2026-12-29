@@ -109,6 +109,12 @@ details[open] summary::after { content: "\2013"; }
 summary:hover { color: var(--link); }
 details p { color: var(--soft); padding: 0 2.5rem 1.3rem 0; }
 
+.team { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1.6rem 2rem; }
+.team li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 1.1rem; align-items: center; }
+.team img { border-radius: 20px; }
+.team a { color: var(--ink); font-weight: 650; font-size: 1.1rem; }
+.team p { color: var(--soft); font-size: .98rem; line-height: 1.4; }
+
 footer { margin-top: clamp(4rem, 9vw, 7rem); background: var(--green); }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 3rem; padding-block: 2.4rem; font-size: .98rem; }
 .foot a { color: var(--ink); }

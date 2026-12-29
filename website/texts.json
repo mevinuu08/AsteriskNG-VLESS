@@ -63,7 +63,9 @@
     ],
     "credit": "Based on <a href=\"https://github.com/Asterisk4Magisk/AsteriskNG\">AsteriskNG</a> by Asterisk4Magisk.",
     "source": "Source code",
-    "report": "Report a problem"
+    "report": "Report a problem",
+    "team_h": "Team",
+    "team_ai": "AI assistant"
   },
   "zh-CN": {
     "title": "AsteriskNG：手机和电脑都能用的 VLESS 客户端",
@@ -129,7 +131,9 @@
     ],
     "credit": "基于 Asterisk4Magisk 的 <a href=\"https://github.com/Asterisk4Magisk/AsteriskNG\">AsteriskNG</a>。",
     "source": "源代码",
-    "report": "报告问题"
+    "report": "报告问题",
+    "team_h": "团队",
+    "team_ai": "AI 助手"
   },
   "ru": {
     "title": "AsteriskNG: VLESS для телефона и компьютера",
@@ -195,7 +199,9 @@
     ],
     "credit": "Основано на <a href=\"https://github.com/Asterisk4Magisk/AsteriskNG\">AsteriskNG</a> от Asterisk4Magisk.",
     "source": "Исходный код",
-    "report": "Сообщить о проблеме"
+    "report": "Сообщить о проблеме",
+    "team_h": "Команда",
+    "team_ai": "ИИ-помощник"
   },
   "vi": {
     "title": "AsteriskNG: VLESS cho điện thoại và máy tính",
@@ -261,6 +267,8 @@
     ],
     "credit": "Dựa trên <a href=\"https://github.com/Asterisk4Magisk/AsteriskNG\">AsteriskNG</a> của Asterisk4Magisk.",
     "source": "Mã nguồn",
-    "report": "Báo lỗi"
+    "report": "Báo lỗi",
+    "team_h": "Nhóm phát triển",
+    "team_ai": "Trợ lý AI"
   }
 }
