@@ -92,6 +92,16 @@
 - [Сборка из исходного кода](docs/building.md) (на английском)
 - [Сообщить о проблеме](https://github.com/mevinuu08/AsteriskNG-VLESS/issues)
 
+## Команда
+
+<table>
+  <tr>
+    <td align="center" width="200"><a href="https://github.com/mevinuu08"><img src="https://github.com/mevinuu08.png?size=160" width="80" height="80" alt=""><br><b>mevinuu08</b></a></td>
+    <td align="center" width="200"><a href="https://github.com/ganidusandeepa"><img src="https://github.com/ganidusandeepa.png?size=160" width="80" height="80" alt=""><br><b>ganidusandeepa</b></a></td>
+    <td align="center" width="200"><a href="https://github.com/webbingerteam-design"><img src="https://github.com/webbingerteam-design.png?size=160" width="80" height="80" alt=""><br><b>webbingerteam-design</b></a></td>
+  </tr>
+</table>
+
 ## Благодарности
 
 Основано на [AsteriskNG](https://github.com/Asterisk4Magisk/AsteriskNG) от Asterisk4Magisk. Также используются [Xray-core](https://github.com/XTLS/Xray-core), [AndroidLibXrayLite](https://github.com/Asterisk4Magisk/AndroidLibXrayLite), [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel), [libsu](https://github.com/topjohnwu/libsu), [miuix](https://github.com/compose-miuix-ui/miuix), [v2rayNG](https://github.com/2dust/v2rayNG), [v2ray-rules-dat](https://github.com/Loyalsoldier/v2ray-rules-dat), [geoip](https://github.com/v2fly/geoip), [domain-list-community](https://github.com/v2fly/domain-list-community), [Iran-v2ray-rules](https://github.com/Chocolate4U/Iran-v2ray-rules), [russia-v2ray-rules-dat](https://github.com/runetfreedom/russia-v2ray-rules-dat), [china-ip-list](https://github.com/mayaxcn/china-ip-list), [husi](https://github.com/xchacha20-poly1305/husi).

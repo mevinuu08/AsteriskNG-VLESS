@@ -92,6 +92,16 @@ Android 需要 8.0 或更高版本以及 64 位 ARM 处理器，绝大多数手�
 - [从源码构建](docs/building.md)（英文）
 - [报告问题](https://github.com/mevinuu08/AsteriskNG-VLESS/issues)
 
+## 团队
+
+<table>
+  <tr>
+    <td align="center" width="200"><a href="https://github.com/mevinuu08"><img src="https://github.com/mevinuu08.png?size=160" width="80" height="80" alt=""><br><b>mevinuu08</b></a></td>
+    <td align="center" width="200"><a href="https://github.com/ganidusandeepa"><img src="https://github.com/ganidusandeepa.png?size=160" width="80" height="80" alt=""><br><b>ganidusandeepa</b></a></td>
+    <td align="center" width="200"><a href="https://github.com/webbingerteam-design"><img src="https://github.com/webbingerteam-design.png?size=160" width="80" height="80" alt=""><br><b>webbingerteam-design</b></a></td>
+  </tr>
+</table>
+
 ## 致谢
 
 基于 Asterisk4Magisk 的 [AsteriskNG](https://github.com/Asterisk4Magisk/AsteriskNG)，并使用了 [Xray-core](https://github.com/XTLS/Xray-core), [AndroidLibXrayLite](https://github.com/Asterisk4Magisk/AndroidLibXrayLite), [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel), [libsu](https://github.com/topjohnwu/libsu), [miuix](https://github.com/compose-miuix-ui/miuix), [v2rayNG](https://github.com/2dust/v2rayNG), [v2ray-rules-dat](https://github.com/Loyalsoldier/v2ray-rules-dat), [geoip](https://github.com/v2fly/geoip), [domain-list-community](https://github.com/v2fly/domain-list-community), [Iran-v2ray-rules](https://github.com/Chocolate4U/Iran-v2ray-rules), [russia-v2ray-rules-dat](https://github.com/runetfreedom/russia-v2ray-rules-dat), [china-ip-list](https://github.com/mayaxcn/china-ip-list), [husi](https://github.com/xchacha20-poly1305/husi)。
