@@ -1,7 +1,7 @@
 {
   "en": {
-    "title": "AsteriskNG: VLESS for your phone and your computer",
-    "description": "A free, open source VLESS client for Android, Windows, macOS and Linux. On Android it works with or without root.",
+    "title": "AsteriskNG: VLESS client, a NetMod and V2Ray alternative",
+    "description": "A free, open source VLESS client for Android, Windows, macOS and Linux. An alternative to NetMod and V2Ray apps like v2rayNG. No root needed on Android.",
     "skip": "Skip to downloads",
     "language": "Language",
     "h1": "VLESS for your phone and your computer",
@@ -45,6 +45,10 @@
         "No. The app only connects to a server you already have."
       ],
       [
+        "Can I use it instead of NetMod or v2rayNG?",
+        "Yes, if your server uses VLESS. Copy the <code>vless://</code> link from NetMod, v2rayNG or another V2Ray app and add it here. Other types, such as VMess, Trojan and SSH, don’t work."
+      ],
+      [
         "Does it use much battery?",
         "Nothing is checked in the background unless you turn it on. Live speed in the notification uses a little more, so it’s off at first."
       ],
@@ -69,8 +73,8 @@
     "project_by": "A project by"
   },
   "zh-CN": {
-    "title": "AsteriskNG：手机和电脑都能用的 VLESS 客户端",
-    "description": "免费开源的 VLESS 客户端，支持 Android、Windows、macOS 和 Linux。在 Android 上有无 root 均可使用。",
+    "title": "AsteriskNG：VLESS 客户端，NetMod 和 V2Ray 的替代应用",
+    "description": "免费开源的 VLESS 客户端，支持 Android、Windows、macOS 和 Linux，可替代 NetMod 和 v2rayNG 等 V2Ray 应用。在 Android 上无需 root。",
     "skip": "跳到下载",
     "language": "语言",
     "h1": "手机和电脑<br>都能用的<br>VLESS 客户端",
@@ -114,6 +118,10 @@
         "不自带。应用只会连接您已有的服务器。"
       ],
       [
+        "可以用它代替 NetMod 或 v2rayNG 吗？",
+        "如果您的服务器使用 VLESS，就可以。从 NetMod、v2rayNG 或其他 V2Ray 应用复制 <code>vless://</code> 链接，然后添加到这里。不支持 VMess、Trojan 和 SSH 等其他类型。"
+      ],
+      [
         "耗电吗？",
         "除非您开启，否则不会在后台做任何检测。通知中的实时速度会多用一点电，因此默认关闭。"
       ],
@@ -138,8 +146,8 @@
     "project_by": "项目团队"
   },
   "ru": {
-    "title": "AsteriskNG: VLESS для телефона и компьютера",
-    "description": "Бесплатный клиент VLESS с открытым кодом для Android, Windows, macOS и Linux. На Android работает с root и без него.",
+    "title": "AsteriskNG: клиент VLESS, альтернатива NetMod и V2Ray",
+    "description": "Бесплатный клиент VLESS с открытым кодом для Android, Windows, macOS и Linux. Альтернатива NetMod и приложениям V2Ray, таким как v2rayNG. На Android root не нужен.",
     "skip": "Перейти к загрузкам",
     "language": "Язык",
     "h1": "VLESS для телефона и компьютера",
@@ -183,6 +191,10 @@
         "Нет. Приложение подключается только к вашему серверу."
       ],
       [
+        "Можно ли пользоваться им вместо NetMod или v2rayNG?",
+        "Да, если ваш сервер использует VLESS. Скопируйте ссылку <code>vless://</code> из NetMod, v2rayNG или другого приложения V2Ray и добавьте её здесь. Другие типы, например VMess, Trojan и SSH, не поддерживаются."
+      ],
+      [
         "Сильно ли расходуется батарея?",
         "В фоне ничего не проверяется, пока вы это не включите. Скорость в уведомлении расходует чуть больше, поэтому сначала она выключена."
       ],
@@ -207,8 +219,8 @@
     "project_by": "Проект"
   },
   "vi": {
-    "title": "AsteriskNG: VLESS cho điện thoại và máy tính",
-    "description": "Ứng dụng VLESS miễn phí, mã nguồn mở cho Android, Windows, macOS và Linux. Trên Android, dùng được khi có hoặc không có root.",
+    "title": "AsteriskNG: ứng dụng VLESS thay cho NetMod và V2Ray",
+    "description": "Ứng dụng VLESS miễn phí, mã nguồn mở cho Android, Windows, macOS và Linux. Dùng thay cho NetMod và các ứng dụng V2Ray như v2rayNG. Không cần root trên Android.",
     "skip": "Đến phần tải xuống",
     "language": "Ngôn ngữ",
     "h1": "VLESS cho điện thoại và máy tính",
@@ -250,6 +262,10 @@
       [
         "Ứng dụng có kèm máy chủ không?",
         "Không. Ứng dụng chỉ kết nối tới máy chủ bạn đã có."
+      ],
+      [
+        "Có thể dùng thay cho NetMod hoặc v2rayNG không?",
+        "Có, nếu máy chủ của bạn dùng VLESS. Sao chép liên kết <code>vless://</code> từ NetMod, v2rayNG hoặc ứng dụng V2Ray khác rồi thêm vào đây. Các loại khác như VMess, Trojan và SSH không dùng được."
       ],
       [
         "Có tốn nhiều pin không?",
